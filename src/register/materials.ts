@@ -44,7 +44,7 @@ export async function materialStock(c: Context, all: boolean): Promise<Response>
     .prepare(
       `SELECT ${LOT}, COALESCE(SUM(s.quantity), 0) AS quantity
        FROM material_lots l JOIN materials m ON m.id = l.material_id JOIN partners p ON p.id = l.supplier_id LEFT JOIN stock_movements s ON s.material_lot_id = l.id
-       WHERE l.org_id = ? GROUP BY l.id ${all ? '' : 'HAVING quantity > 0'} ORDER BY l.received_on, l.rowid`
+       WHERE l.org_id = ? GROUP BY l.id ${all ? '' : 'HAVING SUM(s.quantity) > 0'} ORDER BY l.received_on, l.rowid`
     )
     .bind(c.org)
     .all();

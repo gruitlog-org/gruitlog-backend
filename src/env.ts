@@ -8,7 +8,8 @@ export interface Env {
   // they may create an organisation; empty means nobody.
   INSTANCE_ADMIN_EMAILS?: string;
   // 'single' (default): one organisation, then never another. 'admins': the
-  // installation's admins may create several.
+  // installation's admins may create several. 'internal': the public demo,
+  // where only the bootstrapper makes them (demo/demo.ts).
   ORG_CREATION?: string;
   // The issuer of the installation's login provider: only its people claim an invitation.
   DEFAULT_IDP_ISSUER_URL?: string;
@@ -16,6 +17,9 @@ export interface Env {
   // clients who may sign in (organizations/client-access.ts).
   DEFAULT_IDP_CLIENT_ID?: string;
   DEFAULT_IDP_CLIENT_SECRET?: string;
+  // The demo installation only: the bootstrapper's key, and where "install your own" is.
+  BOOTSTRAP_API_KEY?: string;
+  DEMO_INSTALL_URL?: string;
   // The installer's key for its quiet check (installer-activity.ts); set by the installer.
   INSTALLER_INTERNAL_KEY?: string;
 }

@@ -17,7 +17,16 @@ CREATE TABLE IF NOT EXISTS organizations (
   payment_mode TEXT NOT NULL DEFAULT 'immediate' CHECK (payment_mode IN ('immediate', 'periodic')),
   created_at TEXT NOT NULL,
   created_by_sub TEXT NOT NULL
-);
+  -- Laid out as the migration that added it leaves it.
+  , demo_expires_at TEXT);
+
+-- demo_expires_at is only for a demo brewery, set when it is made (src/demo).
+-- Such a brewery is the only one whose register can be deleted, so a real one
+-- can never become a demo.
+CREATE TRIGGER IF NOT EXISTS organizations_no_late_demo BEFORE UPDATE OF demo_expires_at ON organizations WHEN OLD.demo_expires_at IS NULL AND NEW.demo_expires_at IS NOT NULL
+BEGIN
+  SELECT RAISE(ABORT, 'not_a_demo');
+END;
 
 -- Who may do what. Someone is (issuer, user_sub), never a sub alone; an
 -- invitation is by e-mail address, until that person first signs in.
@@ -252,12 +261,12 @@ CREATE INDEX IF NOT EXISTS idx_movements_brew ON stock_movements(brew_id);
 CREATE INDEX IF NOT EXISTS idx_movements_into_lot ON stock_movements(into_lot_id);
 CREATE INDEX IF NOT EXISTS idx_movements_day ON stock_movements(org_id, occurred_on);
 
--- Never changed, never deleted.
+-- Never changed, never deleted (a demo brewery excepted, as a whole).
 CREATE TRIGGER IF NOT EXISTS movements_no_update BEFORE UPDATE ON stock_movements
 BEGIN
   SELECT RAISE(ABORT, 'ledger_append_only');
 END;
-CREATE TRIGGER IF NOT EXISTS movements_no_delete BEFORE DELETE ON stock_movements
+CREATE TRIGGER IF NOT EXISTS movements_no_delete BEFORE DELETE ON stock_movements WHEN (SELECT demo_expires_at FROM organizations WHERE id = OLD.org_id) IS NULL
 BEGIN
   SELECT RAISE(ABORT, 'ledger_append_only');
 END;
@@ -341,7 +350,7 @@ CREATE TRIGGER IF NOT EXISTS ac4_returns_no_update BEFORE UPDATE ON ac4_returns 
 BEGIN
   SELECT RAISE(ABORT, 'return_filed');
 END;
-CREATE TRIGGER IF NOT EXISTS ac4_returns_no_delete BEFORE DELETE ON ac4_returns WHEN OLD.status = 'filed'
+CREATE TRIGGER IF NOT EXISTS ac4_returns_no_delete BEFORE DELETE ON ac4_returns WHEN OLD.status = 'filed' AND (SELECT demo_expires_at FROM organizations WHERE id = OLD.org_id) IS NULL
 BEGIN
   SELECT RAISE(ABORT, 'return_filed');
 END;
@@ -353,7 +362,7 @@ CREATE TRIGGER IF NOT EXISTS ac4_lines_no_update BEFORE UPDATE ON ac4_lines WHEN
 BEGIN
   SELECT RAISE(ABORT, 'return_filed');
 END;
-CREATE TRIGGER IF NOT EXISTS ac4_lines_no_delete BEFORE DELETE ON ac4_lines WHEN (SELECT status FROM ac4_returns WHERE id = OLD.return_id) = 'filed'
+CREATE TRIGGER IF NOT EXISTS ac4_lines_no_delete BEFORE DELETE ON ac4_lines WHEN (SELECT status FROM ac4_returns WHERE id = OLD.return_id) = 'filed' AND (SELECT demo_expires_at FROM organizations WHERE id = OLD.org_id) IS NULL
 BEGIN
   SELECT RAISE(ABORT, 'return_filed');
 END;
@@ -365,7 +374,7 @@ CREATE TRIGGER IF NOT EXISTS ac4_movements_no_update BEFORE UPDATE ON ac4_moveme
 BEGIN
   SELECT RAISE(ABORT, 'return_filed');
 END;
-CREATE TRIGGER IF NOT EXISTS ac4_movements_no_delete BEFORE DELETE ON ac4_movements WHEN (SELECT status FROM ac4_returns WHERE id = OLD.return_id) = 'filed'
+CREATE TRIGGER IF NOT EXISTS ac4_movements_no_delete BEFORE DELETE ON ac4_movements WHEN (SELECT status FROM ac4_returns WHERE id = OLD.return_id) = 'filed' AND (SELECT demo_expires_at FROM organizations WHERE id = OLD.org_id) IS NULL
 BEGIN
   SELECT RAISE(ABORT, 'return_filed');
 END;
@@ -411,3 +420,4 @@ INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0001_initial.sql');
 INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0002_register.sql');
 INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0003_reports.sql');
 INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0004_yearly_rate.sql');
+INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0005_demo.sql');

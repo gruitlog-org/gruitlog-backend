@@ -11,15 +11,7 @@
 // radjow-bff never forwards here; what it forwards carries X-Forwarded-By.
 import type { Env } from './env';
 import { json } from './http';
-
-// Compared in constant time: how long it takes says nothing about the key.
-function sameKey(given: string, expected: string): boolean {
-  const a = new TextEncoder().encode(given);
-  const b = new TextEncoder().encode(expected);
-  let diff = a.length ^ b.length;
-  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
-  return diff === 0;
-}
+import { sameKey } from './keys';
 
 export async function dispatchInstallerActivityRoute(request: Request, env: Env, pathname: string): Promise<Response | null> {
   if (pathname !== '/internal/activity' || request.method !== 'GET') return null;

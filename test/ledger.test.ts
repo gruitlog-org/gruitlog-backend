@@ -67,6 +67,15 @@ describe('the ledger', () => {
     expect((await b.call('GET', `brews/${brew}`)).body).toMatchObject({ status: 'planned', used: [] });
   });
 
+  it('a lot that is used up is not in stock any more, but still to be found', async () => {
+    const b = await seedBrewery();
+    const lot = await deliver(b, b.malt, 'M', 1000);
+    const brew = await planBrew(b);
+    for (const quantity of [400, 600]) expect((await b.call('POST', `brews/${brew}/consumption`, { requestId: rid(), on: TODAY, lines: [{ lotId: lot, quantity }] })).status).toBe(201);
+    expect((await b.call('GET', 'material-lots')).body).toEqual([]);
+    expect((await b.call('GET', 'material-lots?all=1')).body).toMatchObject([{ id: lot, quantity: 0 }]);
+  });
+
   it('a count records the difference, with a reason', async () => {
     const b = await seedBrewery();
     const lot = await deliver(b, b.malt, 'M', 1000);

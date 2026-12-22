@@ -20,6 +20,8 @@ export interface OrganizationRow {
   payment_mode: 'immediate' | 'periodic';
   created_at: string;
   created_by_sub: string;
+  // A demo brewery only: when it goes.
+  demo_expires_at: string | null;
 }
 
 export interface MembershipRow {

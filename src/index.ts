@@ -3,6 +3,7 @@
 // register: stock, brews, beer, tracing (register/).
 import type { Env } from './env';
 import { json } from './http';
+import { dispatchDemoRoute } from './demo/demo';
 import { dispatchInstallerActivityRoute } from './installer-activity';
 import { dispatchOrganizationsRoute } from './organizations/router';
 import { withQueryBudget } from './query-budget';
@@ -17,7 +18,8 @@ export default {
       const response =
         (await dispatchOrganizationsRoute(request, budgeted, pathname)) ??
         (await dispatchRegisterRoute(request, budgeted, pathname)) ??
-        (await dispatchInstallerActivityRoute(request, budgeted, pathname));
+        (await dispatchInstallerActivityRoute(request, budgeted, pathname)) ??
+        (await dispatchDemoRoute(request, budgeted, pathname));
       return response ?? json({ error: 'Not found' }, 404);
     } catch (err) {
       // What went wrong goes to the log, not to the browser.

@@ -1,6 +1,7 @@
 import type { Env } from '../env';
 import { errorJson, type ErrorCode } from '../errors';
 import { json, readBody } from '../http';
+import { isDemoInstallation } from '../demo/demo';
 import { extractCaller, requireRole } from './auth';
 import { syncAddresses, syncAllMembers } from './client-access';
 import { isInstanceAdmin } from './instance-admins';
@@ -20,6 +21,7 @@ function toJson(row: OrganizationRow) {
     warehouseNo: row.warehouse_no,
     paymentMode: row.payment_mode,
     createdAt: row.created_at,
+    demoExpiresAt: row.demo_expires_at,
   };
 }
 
@@ -28,6 +30,7 @@ const NONE_YET = 'NOT EXISTS (SELECT 1 FROM organizations)';
 
 // Why this caller may not create an organisation right now, or null.
 async function creationRefusal(env: Env, caller: Caller): Promise<ErrorCode | null> {
+  if (isDemoInstallation(env)) return 'org_creation_disabled';
   if (!severalAllowed(env)) {
     const row = await env.DB.prepare(`SELECT ${NONE_YET} AS none`).first<{ none: number }>();
     if (!row?.none) return 'org_creation_disabled';
@@ -44,12 +47,12 @@ export async function listMemberships(request: Request, env: Env): Promise<Respo
   await reconcilePendingInvites(env, caller);
   await syncAllMembers(env);
   const { results } = await env.DB.prepare(
-    `SELECT o.id, o.name, o.locale, m.role FROM memberships m JOIN organizations o ON o.id = m.org_id
+    `SELECT o.id, o.name, o.locale, m.role, o.demo_expires_at AS demoExpiresAt FROM memberships m JOIN organizations o ON o.id = m.org_id
      WHERE m.issuer = ? AND m.user_sub = ? AND m.status = 'active' ORDER BY o.created_at, o.id`
   )
     .bind(caller.issuer, caller.sub)
-    .all<{ id: string; name: string; locale: string; role: OrgRole }>();
-  return json({ memberships: results, canCreateOrganization: (await creationRefusal(env, caller)) === null, instanceAdmin: isInstanceAdmin(env, caller) });
+    .all<{ id: string; name: string; locale: string; role: OrgRole; demoExpiresAt: string | null }>();
+  return json({ memberships: results, canCreateOrganization: (await creationRefusal(env, caller)) === null, instanceAdmin: isInstanceAdmin(env, caller), ...(isDemoInstallation(env) ? { installUrl: env.DEMO_INSTALL_URL || null } : {}) });
 }
 
 export async function createOrganization(request: Request, env: Env): Promise<Response> {
