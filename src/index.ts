@@ -1,0 +1,28 @@
+// radjow-backend: the API behind radjow-bff. A thin router; each subject has
+// its own module: organisations and their people (organizations/), and the
+// register: stock, brews, beer, tracing (register/).
+import type { Env } from './env';
+import { json } from './http';
+import { dispatchInstallerActivityRoute } from './installer-activity';
+import { dispatchOrganizationsRoute } from './organizations/router';
+import { withQueryBudget } from './query-budget';
+import { dispatchRegisterRoute } from './register/router';
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    try {
+      // Only active when D1_QUERY_LIMIT is set (the tests).
+      const budgeted = withQueryBudget(env);
+      const { pathname } = new URL(request.url);
+      const response =
+        (await dispatchOrganizationsRoute(request, budgeted, pathname)) ??
+        (await dispatchRegisterRoute(request, budgeted, pathname)) ??
+        (await dispatchInstallerActivityRoute(request, budgeted, pathname));
+      return response ?? json({ error: 'Not found' }, 404);
+    } catch (err) {
+      // What went wrong goes to the log, not to the browser.
+      console.error('Unexpected error', request.method, new URL(request.url).pathname, err);
+      return json({ error: 'Unexpected error' }, 500);
+    }
+  },
+};
