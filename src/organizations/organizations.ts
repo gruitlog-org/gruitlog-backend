@@ -24,6 +24,7 @@ function toJson(row: OrganizationRow) {
     demoExpiresAt: row.demo_expires_at,
     practising: row.practising === 1,
     startedOn: row.started_on,
+    copyOf: row.copy_of,
   };
 }
 
@@ -49,11 +50,11 @@ export async function listMemberships(request: Request, env: Env): Promise<Respo
   await reconcilePendingInvites(env, caller);
   await syncAllMembers(env);
   const { results } = await env.DB.prepare(
-    `SELECT o.id, o.name, o.locale, m.role, o.demo_expires_at AS demoExpiresAt, o.practising FROM memberships m JOIN organizations o ON o.id = m.org_id
+    `SELECT o.id, o.name, o.locale, m.role, o.demo_expires_at AS demoExpiresAt, o.practising, o.copy_of AS copyOf FROM memberships m JOIN organizations o ON o.id = m.org_id
      WHERE m.issuer = ? AND m.user_sub = ? AND m.status = 'active' ORDER BY o.created_at, o.id`
   )
     .bind(caller.issuer, caller.sub)
-    .all<{ id: string; name: string; locale: string; role: OrgRole; demoExpiresAt: string | null; practising: number }>();
+    .all<{ id: string; name: string; locale: string; role: OrgRole; demoExpiresAt: string | null; practising: number; copyOf: string | null }>();
   return json({ memberships: results.map((m) => ({ ...m, practising: m.practising === 1 })), canCreateOrganization: (await creationRefusal(env, caller)) === null, instanceAdmin: isInstanceAdmin(env, caller), ...(isDemoInstallation(env) ? { installUrl: env.DEMO_INSTALL_URL || null } : {}) });
 }
 

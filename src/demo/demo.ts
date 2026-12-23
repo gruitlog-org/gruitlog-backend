@@ -14,6 +14,7 @@ import type { Env } from '../env';
 import { json, readBody } from '../http';
 import { sameKey } from '../keys';
 import { syncAddresses } from '../organizations/client-access';
+import { deleteBrewery } from '../organizations/delete';
 import { isLocale } from '../organizations/locale';
 import { addDays, mondayOf } from '../excise/days';
 import { today } from '../register/validate';
@@ -110,17 +111,6 @@ async function deleteExpired(env: Env): Promise<Response> {
   const { results } = await env.DB.prepare('SELECT id FROM organizations WHERE demo_expires_at <= ? ORDER BY demo_expires_at').bind(at).all<{ id: string }>();
   if (!results.length) return json({ deleted: 0, left: 0 });
   const id = results[0].id;
-  const members = (await env.DB.prepare('SELECT invited_email AS email FROM memberships WHERE org_id = ?').bind(id).all<{ email: string }>()).results;
-  // What points at something goes before it. A reversal points at a movement
-  // of its own table: those first.
-  await env.DB.batch([
-    ...['push_devices', 'restore_rows', 'ac4_movements', 'ac4_lines', 'ac4_returns', 'declaration_brews', 'declarations'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE org_id = ?`).bind(id)),
-    env.DB.prepare('DELETE FROM stock_movements WHERE org_id = ? AND reverses_id IS NOT NULL').bind(id),
-    ...['stock_movements', 'yearly_rates', 'documents', 'lot_brews', 'finished_lots', 'brew_readings', 'brew_vessels', 'brews', 'material_lots', 'recipe_lines', 'recipe_versions', 'beers', 'formats', 'vessels', 'materials', 'partners', 'memberships'].map((t) =>
-      env.DB.prepare(`DELETE FROM ${t} WHERE org_id = ?`).bind(id)
-    ),
-    env.DB.prepare('DELETE FROM organizations WHERE id = ? AND demo_expires_at IS NOT NULL').bind(id),
-  ]);
-  await syncAddresses(env, members.map((m) => m.email));
+  await deleteBrewery(env, id);
   return json({ deleted: 1, left: results.length - 1 });
 }

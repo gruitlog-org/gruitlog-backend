@@ -8,7 +8,7 @@ import { fileReturn, readReturn, readReturns } from '../excise/returns';
 import { confirmRate, readRates } from '../excise/rate';
 import { readRegister } from '../excise/registers';
 import { readTasks } from '../excise/tasks';
-import { changeBrew, planBrew, readBrew, readBrews, recordConsumption, recordReading } from './brews';
+import { changeBrew, planBrew, readBrew, readBrews, recordConsumption, recordReading, setVessels } from './brews';
 import type { Context } from './context';
 import { adjust, reverse } from './ledger';
 import { importAll } from './import';
@@ -44,6 +44,7 @@ const ROUTES = (
     ['POST', 'brews', (c, _, body) => planBrew(c, body)],
     ['GET', `brews/${ID}`, (c, [id]) => readBrew(c, id)],
     ['PATCH', `brews/${ID}`, (c, [id], body) => changeBrew(c, id, body)],
+    ['PUT', `brews/${ID}/vessels`, (c, [id], body) => setVessels(c, id, body)],
     ['POST', `brews/${ID}/consumption`, (c, [id], body) => recordConsumption(c, id, body)],
     ['POST', `brews/${ID}/readings`, (c, [id], body) => recordReading(c, id, body)],
     ['GET', 'lots', (c, _, __, query) => readLots(c, query.has('all'))],

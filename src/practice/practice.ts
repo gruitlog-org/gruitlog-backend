@@ -16,7 +16,7 @@ import { requireRole } from '../organizations/auth';
 import { today } from '../register/validate';
 
 // What someone sets up once, and wants to keep.
-const LISTS = ['partners', 'materials', 'vessels', 'beers', 'formats', 'recipe_versions', 'recipe_lines', 'yearly_rates'];
+export const LISTS = ['partners', 'materials', 'vessels', 'beers', 'formats', 'recipe_versions', 'recipe_lines', 'yearly_rates'];
 const PAPERS = ['ac4_movements', 'ac4_lines', 'ac4_returns', 'declaration_brews', 'declarations'];
 const MAX_NUMBER = 1_000_000;
 const PRACTISING = '(SELECT practising FROM organizations WHERE id = ?1) = 1';
@@ -37,7 +37,7 @@ export async function dispatchPracticeRoute(request: Request, env: Env, pathname
   const access = await requireRole(request, env, org, ['admin']);
   if (access instanceof Response) return access;
   const db = env.DB;
-  const state = (await db.prepare('SELECT practising, EXISTS (SELECT 1 FROM brews WHERE org_id = ?1) AS brews FROM organizations WHERE id = ?1').bind(org).first<{ practising: number; brews: number }>())!;
+  const state = (await db.prepare('SELECT practising, copy_of, EXISTS (SELECT 1 FROM brews WHERE org_id = ?1) AS brews FROM organizations WHERE id = ?1').bind(org).first<{ practising: number; copy_of: string | null; brews: number }>())!;
   if (!state.practising) return errorJson('started_for_real', 409);
   const body = await readBody(request);
   const number = (value: unknown) => (Number.isInteger(value) && (value as number) > 0 && (value as number) <= MAX_NUMBER ? (value as number) : null);
@@ -48,6 +48,7 @@ export async function dispatchPracticeRoute(request: Request, env: Env, pathname
     return json({ ok: true });
   }
 
+  if (state.copy_of) return errorJson('copy_stays', 409);
   if (body.keep !== 'all' && body.keep !== 'lists') return json({ error: 'unknown keep' }, 400);
   const first = body.brewNumber === undefined ? null : number(body.brewNumber);
   if (body.brewNumber !== undefined && !first) return errorJson('number_out_of_range', 400);

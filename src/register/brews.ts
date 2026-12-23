@@ -27,7 +27,7 @@ export async function planBrew(c: Context, body: Record<string, unknown>): Promi
 }
 
 export async function readBrew(c: Context, brewId: string): Promise<Response> {
-  const [brew, lines, used, readings, lots] = await c.db.batch([
+  const [brew, lines, used, readings, lots, vessels] = await c.db.batch([
     c.db.prepare(`SELECT ${BREW} ${FROM} WHERE b.id = ? AND b.org_id = ?`).bind(brewId, c.org),
     c.db.prepare('SELECT l.material_id AS materialId, m.name AS material, l.g_per_hl AS gPerHl FROM recipe_lines l JOIN brews b ON b.recipe_id = l.recipe_id JOIN materials m ON m.id = l.material_id WHERE b.id = ? AND b.org_id = ? ORDER BY l.position').bind(brewId, c.org),
     c.db
@@ -44,9 +44,10 @@ export async function readBrew(c: Context, brewId: string): Promise<Response> {
          WHERE lb.brew_id = ? AND lb.org_id = ? AND EXISTS (SELECT 1 FROM stock_movements m WHERE m.finished_lot_id = f.id AND m.kind = 'packaging' AND ${LIVE}) ORDER BY f.packaged_on, f.lot_no`
       )
       .bind(brewId, c.org),
+    c.db.prepare('SELECT v.id, v.number, v.kind, b.purpose FROM brew_vessels b JOIN vessels v ON v.id = b.vessel_id WHERE b.brew_id = ? AND b.org_id = ? ORDER BY v.number COLLATE NOCASE').bind(brewId, c.org),
   ]);
   if (!brew.results.length) throw notFound();
-  return json({ ...(brew.results[0] as object), recipe: lines.results, used: used.results, readings: readings.results, lots: lots.results });
+  return json({ ...(brew.results[0] as object), recipe: lines.results, used: used.results, readings: readings.results, lots: lots.results, vessels: vessels.results });
 }
 
 // The times, the wort and the remarks: the columns of the official forms.
@@ -106,4 +107,20 @@ export async function recordReading(c: Context, brewId: string, body: Record<str
     .bind(readingId, c.org, brewId, body.takenAt === undefined ? c.now : moment(body.takenAt, 'takenAt'), kind, value, note, c.by)
     .run();
   return json({ ok: true }, 201);
+}
+
+const PURPOSES = ['mash', 'collection', 'fermentation', 'conditioning'] as const;
+
+// PUT brews/:id/vessels { vessels: [{ id, purpose }] }: which vessels it was
+// in, all of them at once (work register, columns 5 and 12). Several for one
+// purpose: a brew over two fermenters.
+export async function setVessels(c: Context, brewId: string, body: Record<string, unknown>): Promise<Response> {
+  const vessels = list(body.vessels, 'vessels', (v) => ({ id: id(v.id, 'id'), purpose: oneOf(v.purpose, PURPOSES, 'purpose') }), { min: 0 });
+  await ownRows(c, 'brews', [brewId]);
+  await ownRows(c, 'vessels', vessels.map((v) => v.id));
+  await c.db.batch([
+    c.db.prepare('DELETE FROM brew_vessels WHERE brew_id = ? AND org_id = ?').bind(brewId, c.org),
+    c.db.prepare("INSERT OR IGNORE INTO brew_vessels (brew_id, vessel_id, org_id, purpose) SELECT ?1, value->>'id', ?2, value->>'purpose' FROM json_each(?3)").bind(brewId, c.org, JSON.stringify(vessels)),
+  ]);
+  return json({ ok: true });
 }

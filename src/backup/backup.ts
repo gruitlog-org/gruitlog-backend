@@ -85,8 +85,9 @@ async function finish(env: Env, org: string, body: Record<string, unknown>): Pro
 
   // A practice stays one, and may not end up in a real register: what was
   // "filed" in it never was. A backup from before there was practising is real.
-  const practising = brewery.practising === true;
-  const now = await env.DB.prepare('SELECT practising FROM organizations WHERE id = ?').bind(org).first<{ practising: number }>();
+  // Into a copy to practise in, everything is a practice.
+  const now = await env.DB.prepare('SELECT practising, copy_of FROM organizations WHERE id = ?').bind(org).first<{ practising: number; copy_of: string | null }>();
+  const practising = brewery.practising === true || now!.copy_of !== null;
   if (practising && !now!.practising) return errorJson('restore_practice', 409);
   const firstBrewNo = Number.isSafeInteger(brewery.firstBrewNo) && (brewery.firstBrewNo as number) > 0 ? brewery.firstBrewNo : 1;
 
@@ -129,7 +130,7 @@ async function finish(env: Env, org: string, body: Record<string, unknown>): Pro
       refuseIf(-2, strangers),
       db
         .prepare('UPDATE organizations SET name = ?, locale = ?, address = ?, warehousekeeper_no = ?, warehouse_no = ?, payment_mode = ?, practising = ?, started_on = ?, first_brew_no = ? WHERE id = ?')
-        .bind(name, isLocale(brewery.locale) ? brewery.locale : 'nl', text(brewery.address), text(brewery.warehousekeeperNo), text(brewery.warehouseNo), brewery.paymentMode === 'periodic' ? 'periodic' : 'immediate', practising ? 1 : 0, text(brewery.startedOn), firstBrewNo, org),
+        .bind(name, isLocale(brewery.locale) ? brewery.locale : 'nl', text(brewery.address), text(brewery.warehousekeeperNo), text(brewery.warehouseNo), brewery.paymentMode === 'periodic' ? 'periodic' : 'immediate', practising ? 1 : 0, practising ? null : text(brewery.startedOn), firstBrewNo, org),
       db.prepare('DELETE FROM restore_rows WHERE org_id = ?').bind(org),
     ]);
   } catch (err) {

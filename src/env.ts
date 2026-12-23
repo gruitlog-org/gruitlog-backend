@@ -23,6 +23,9 @@ export interface Env {
   // The installation's key for notifications (notify/web-push.ts), made by the
   // installer. Without it they are not offered.
   WEB_PUSH_KEY?: string;
+  // How mail goes out (mail.ts): { provider, apiKey, fromAddress, fromName? },
+  // set by the installer. Without it, nothing is mailed.
+  MAIL_CONFIG?: string;
   // The installer's key for its quiet check (installer-activity.ts) and the
   // daily notifications (notify/daily.ts); set by the installer.
   INSTALLER_INTERNAL_KEY?: string;

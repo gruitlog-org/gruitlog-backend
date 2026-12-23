@@ -25,6 +25,8 @@ export interface OrganizationRow {
   // 1: trying it out, and the register can still be wiped (src/practice).
   practising: number;
   started_on: string | null;
+  // Of which brewery this is a copy to practise in (practice/copy.ts).
+  copy_of: string | null;
   first_brew_no: number;
 }
 

@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS organizations (
   created_at TEXT NOT NULL,
   created_by_sub TEXT NOT NULL
   -- Laid out as the migration that added it leaves it.
-  , demo_expires_at TEXT, last_backup_at TEXT, practising INTEGER NOT NULL DEFAULT 0 CHECK (practising IN (0, 1)), started_on TEXT, started_by TEXT, first_brew_no INTEGER NOT NULL DEFAULT 1);
+  , demo_expires_at TEXT, last_backup_at TEXT, practising INTEGER NOT NULL DEFAULT 0 CHECK (practising IN (0, 1)), started_on TEXT, started_by TEXT, first_brew_no INTEGER NOT NULL DEFAULT 1, copy_of TEXT);
 
 -- demo_expires_at is only for a demo brewery, set when it is made (src/demo).
 -- Such a brewery is the only one whose register can be deleted, so a real one
@@ -33,6 +33,14 @@ END;
 CREATE TRIGGER IF NOT EXISTS organizations_no_late_practice BEFORE UPDATE OF practising ON organizations WHEN NOT OLD.practising AND NEW.practising
 BEGIN
   SELECT RAISE(ABORT, 'started_for_real');
+END;
+
+-- A copy of a brewery to try things out in, next to the real one
+-- (src/practice/copy.ts): one at a time, and it never becomes a real one.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_organizations_copy ON organizations(copy_of);
+CREATE TRIGGER IF NOT EXISTS organizations_copy_stays BEFORE UPDATE OF practising ON organizations WHEN OLD.copy_of IS NOT NULL AND NOT NEW.practising
+BEGIN
+  SELECT RAISE(ABORT, 'copy_stays');
 END;
 
 -- Who may do what. Someone is (issuer, user_sub), never a sub alone; an
@@ -443,6 +451,17 @@ CREATE TABLE IF NOT EXISTS push_devices (
   PRIMARY KEY (org_id, endpoint)
 );
 
+-- Who gets the same by mail (src/notify).
+CREATE TABLE IF NOT EXISTS mail_reminders (
+  org_id TEXT NOT NULL REFERENCES organizations(id),
+  issuer TEXT NOT NULL,             -- whose: the address is the membership's
+  user_sub TEXT NOT NULL,
+  locale TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  notified_on TEXT,                 -- the last day it was looked at
+  PRIMARY KEY (org_id, issuer, user_sub)
+);
+
 -- wrangler's own bookkeeping of applied migrations.
 CREATE TABLE IF NOT EXISTS d1_migrations(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -457,3 +476,4 @@ INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0005_demo.sql');
 INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0006_backup.sql');
 INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0007_push_devices.sql');
 INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0008_practice.sql');
+INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0009_mail_and_copy.sql');

@@ -66,7 +66,7 @@ const rowsOf = async (org: string) => (await env.DB.prepare(`SELECT ${TABLES.map
 describe('the list of tables', () => {
   it('has every table and column of the register', async () => {
     const { results } = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND sql LIKE '%org_id TEXT NOT NULL REFERENCES organizations%'").all<{ name: string }>();
-    expect(results.map((r) => r.name).filter((n) => !['memberships', 'restore_rows', 'push_devices'].includes(n)).sort()).toEqual(TABLES.map((t) => t.name).sort());
+    expect(results.map((r) => r.name).filter((n) => !['memberships', 'restore_rows', 'push_devices', 'mail_reminders'].includes(n)).sort()).toEqual(TABLES.map((t) => t.name).sort());
     for (const t of TABLES) {
       const info = (await env.DB.prepare(`PRAGMA table_info(${t.name})`).all<{ name: string; type: string }>()).results.filter((c) => c.name !== 'org_id');
       expect([...t.columns].sort(), t.name).toEqual(info.map((c) => c.name).sort());

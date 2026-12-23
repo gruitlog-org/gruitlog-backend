@@ -21,8 +21,8 @@ export async function dispatchDevicesRoute(request: Request, env: Env, pathname:
   if (access instanceof Response) return access;
 
   if (request.method === 'GET') {
-    // A demo is gone before the next morning.
-    const row = await env.DB.prepare('SELECT demo_expires_at AS demo FROM organizations WHERE id = ?').bind(org).first<{ demo: string | null }>();
+    // A demo is gone before the next morning, and in a copy nothing is due.
+    const row = await env.DB.prepare('SELECT demo_expires_at IS NOT NULL OR copy_of IS NOT NULL AS demo FROM organizations WHERE id = ?').bind(org).first<{ demo: number }>();
     return json({ publicKey: row?.demo ? null : await webPushPublicKey(env) });
   }
 

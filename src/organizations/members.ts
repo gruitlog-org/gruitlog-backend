@@ -3,6 +3,7 @@ import { errorJson } from '../errors';
 import { json, readBody } from '../http';
 import { requireRole } from './auth';
 import { syncAddresses } from './client-access';
+import { mailInvitation } from './invite-mail';
 import { ROLES, type MembershipRow, type OrgRole } from './types';
 
 const toJson = (row: MembershipRow) => ({ id: row.id, email: row.invited_email, role: row.role, status: row.status, invitedAt: row.invited_at, acceptedAt: row.accepted_at });
@@ -38,8 +39,18 @@ export async function inviteMember(request: Request, env: Env, orgId: string): P
   if (!meta.changes) return errorJson('already_member', 409);
   // Before the admin passes the link on, so that it works.
   await syncAddresses(env, [email]);
-  // No mail yet (roadmap phase 5): the admin passes the address on.
-  return json({ ...toJson((await getRow(env, orgId, id))!), you: false, loginUrl: `${env.PUBLIC_BASE_URL}/console` }, 201);
+  // Not mailed (nothing set up, or refused): the admin passes the text on.
+  const mailed = await mailInvitation(env, orgId, email, body.role);
+  return json({ ...toJson((await getRow(env, orgId, id))!), you: false, loginUrl: `${env.PUBLIC_BASE_URL}/console`, mailed }, 201);
+}
+
+// POST members/:id/mail: the invitation once more.
+export async function mailAgain(request: Request, env: Env, orgId: string, id: string): Promise<Response> {
+  const access = await requireRole(request, env, orgId, ['admin']);
+  if (access instanceof Response) return access;
+  const row = await getRow(env, orgId, id);
+  if (!row || row.status !== 'pending') return errorJson('member_not_found', 404);
+  return json({ mailed: await mailInvitation(env, orgId, row.invited_email, row.role) });
 }
 
 export async function updateMemberRole(request: Request, env: Env, orgId: string, id: string): Promise<Response> {
