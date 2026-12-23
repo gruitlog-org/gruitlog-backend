@@ -1,4 +1,5 @@
-// A copy of a real brewery to try things out in: next to it, in the same
+// The lab ("labo" on the screens): a copy of a real brewery to try things
+// out in, next to it, in the same
 // installation. Nothing in it counts, everything printed says so, and it
 // goes as a whole. One at a time; it never becomes a real one.
 //
@@ -50,7 +51,7 @@ export async function dispatchCopyRoute(request: Request, env: Env, pathname: st
            SELECT ?1, name || ?2, locale, address, warehousekeeper_no, warehouse_no, payment_mode, ?3, ?4, 1, id,
              MAX(first_brew_no, (SELECT COALESCE(MAX(number), 0) + 1 FROM brews WHERE org_id = ?5)) FROM organizations WHERE id = ?5`
         )
-        .bind(id, ` (${textsIn(source.locale).practice})`, now, access.caller.sub, org),
+        .bind(id, ` (${textsIn(source.locale).lab})`, now, access.caller.sub, org),
       db
         .prepare(
           `INSERT INTO memberships (id, org_id, user_sub, issuer, invited_email, role, status, invited_at, accepted_at)

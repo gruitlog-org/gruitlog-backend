@@ -7,6 +7,7 @@ export type Notified = 'return' | 'declaration' | 'declaration_send' | 'reading'
 interface Texts {
   title: string;
   practice: string;
+  lab: string;
   mailOff: string;
   welcomeTitle: string;
   welcome: string;
@@ -21,6 +22,7 @@ const TEXTS: Record<string, Texts> = {
   nl: {
     title: 'Te doen in de brouwerij',
     practice: 'oefening',
+    lab: 'labo',
     mailOff: 'Deze mail zet je uit bij Instellingen, Voorkeuren.',
     welcomeTitle: 'Meldingen staan aan',
     welcome: '’s Ochtends hoor je het als er iets dringend is.',
@@ -37,6 +39,7 @@ const TEXTS: Record<string, Texts> = {
   fr: {
     title: 'À faire à la brasserie',
     practice: 'exercice',
+    lab: 'labo',
     mailOff: 'Vous désactivez cet e-mail dans Paramètres, Préférences.',
     welcomeTitle: 'Les notifications sont activées',
     welcome: 'Vous serez averti le matin s’il y a quelque chose d’urgent.',
@@ -53,6 +56,7 @@ const TEXTS: Record<string, Texts> = {
   en: {
     title: 'To do at the brewery',
     practice: 'practice',
+    lab: 'lab',
     mailOff: 'You turn this email off under Settings, Preferences.',
     welcomeTitle: 'Notifications are on',
     welcome: 'You will hear in the morning when something is urgent.',

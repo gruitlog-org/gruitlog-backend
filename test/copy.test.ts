@@ -36,7 +36,7 @@ describe('a copy to practise in', () => {
         const strays = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${t.name} x WHERE x.org_id = ? AND x.${column} IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ${other} y WHERE y.id = x.${column} AND y.org_id = x.org_id)`).bind(id).first<{ n: number }>();
         expect(strays!.n, `${t.name}.${column}`).toBe(0);
       }
-    expect((await api('GET', `/organizations/${id}`, b.admin)).body).toMatchObject({ name: expect.stringMatching(/ \(oefening\)$/), practising: true, copyOf: b.id });
+    expect((await api('GET', `/organizations/${id}`, b.admin)).body).toMatchObject({ name: expect.stringMatching(/ \(labo\)$/), practising: true, copyOf: b.id });
     // It works on by itself.
     const own = { ...b, id, call: (method: string, path: string, body?: unknown) => api(method, `/organizations/${id}/${path}`, b.admin, body) };
     const [lot] = (await own.call('GET', 'lots')).body;
