@@ -24,6 +24,8 @@ export const ERROR_TEXTS = {
   number_out_of_range: 'Dit getal kan niet kloppen',
   date_future: 'Deze datum moet nog komen',
   unit_in_use: 'De eenheid kan niet meer veranderen: er zijn al loten van deze grondstof',
+  import_changed: 'Intussen voegde iemand iets toe. Er is niets geïmporteerd: kies het bestand opnieuw.',
+  stock_only_practising: 'Voorraad importeren kan enkel zolang je oefent. Boek ze als een levering.',
   import_line: 'Lijn {line} klopt niet. Er is niets toegevoegd.',
   lot_required: 'Geef een lotnummer',
   lot_no_taken: 'Dit lotnummer bestaat al voor deze verpakking',

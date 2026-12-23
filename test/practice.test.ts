@@ -4,14 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { TABLES } from '../src/backup/tables';
 import { addDays, mondayOf } from '../src/excise/days';
 import { api, makeUser } from './helpers';
-import { bottle, deliver, planBrew, rid, seedBrewery, TODAY, type Brewery } from './register-helpers';
+import { bottle, deliver, planBrew, practise, rid, seedBrewery, TODAY, type Brewery } from './register-helpers';
 
-const practise = (id: string) => env.DB.batch([
-  // Only the test can: the seeded breweries are real ones.
-  env.DB.prepare('DROP TRIGGER organizations_no_late_practice'),
-  env.DB.prepare('UPDATE organizations SET practising = 1 WHERE id = ?').bind(id),
-  env.DB.prepare("CREATE TRIGGER organizations_no_late_practice BEFORE UPDATE OF practising ON organizations WHEN NOT OLD.practising AND NEW.practising BEGIN SELECT RAISE(ABORT, 'started_for_real'); END"),
-]);
 const LAST_WEEK = addDays(mondayOf(TODAY), -7);
 const rows = async (org: string, tables = TABLES.map((t) => t.name)) => {
   const counts = await env.DB.prepare(`SELECT ${tables.map((t) => `(SELECT COUNT(*) FROM ${t} WHERE org_id = ?1) AS ${t}`).join(', ')}`).bind(org).first<Record<string, number>>();

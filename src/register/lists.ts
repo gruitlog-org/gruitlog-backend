@@ -19,7 +19,7 @@ const flagError = (column: string): never => {
 };
 const optional = (column: string) => ({ column, read: (v: unknown) => text(v, column), fresh: null });
 
-const LISTS: Record<string, List> = {
+export const LISTS: Record<string, List> = {
   partners: {
     table: 'partners',
     order: 'name COLLATE NOCASE',
@@ -62,8 +62,8 @@ export async function readList(c: Context, which: string): Promise<Response> {
   return json(results.map((r) => rowJson(list, r)));
 }
 
-const columnsOf = (list: List) => Object.values(list.fields).map((f) => f.column);
-const valuesOf = (list: List, body: Record<string, unknown>) => Object.entries(list.fields).map(([key, f]) => (body[key] === undefined && f.fresh !== undefined ? f.fresh : f.read(body[key])));
+export const columnsOf = (list: List) => Object.values(list.fields).map((f) => f.column);
+export const valuesOf = (list: List, body: Record<string, unknown>) => Object.entries(list.fields).map(([key, f]) => (body[key] === undefined && f.fresh !== undefined ? f.fresh : f.read(body[key])));
 
 async function one(c: Context, list: List, rowId: string): Promise<Record<string, unknown>> {
   const row = await c.db.prepare(`SELECT * FROM ${list.table} WHERE id = ? AND org_id = ?`).bind(rowId, c.org).first<Record<string, unknown>>();

@@ -1,4 +1,5 @@
 // A brewery with something in it, recorded through the API itself.
+import { env } from 'cloudflare:test';
 import { expect } from 'vitest';
 import { api, seedOrg, type Answer, type TestOrg, type TestUser } from './helpers';
 import { today } from '../src/register/validate';
@@ -55,3 +56,10 @@ export const stockOf = async (b: Brewery, lot: string) => {
   const { suspended, paid } = (await b.call('GET', `lots/${lot}`)).body;
   return { suspended, paid };
 };
+
+// Back to practising. Only a test can.
+export const practise = (id: string) => env.DB.batch([
+  env.DB.prepare('DROP TRIGGER organizations_no_late_practice'),
+  env.DB.prepare('UPDATE organizations SET practising = 1 WHERE id = ?').bind(id),
+  env.DB.prepare("CREATE TRIGGER organizations_no_late_practice BEFORE UPDATE OF practising ON organizations WHEN NOT OLD.practising AND NEW.practising BEGIN SELECT RAISE(ABORT, 'started_for_real'); END"),
+]);

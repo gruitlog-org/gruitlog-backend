@@ -11,6 +11,7 @@ import { readTasks } from '../excise/tasks';
 import { changeBrew, planBrew, readBrew, readBrews, recordConsumption, recordReading } from './brews';
 import type { Context } from './context';
 import { adjust, reverse } from './ledger';
+import { importAll } from './import';
 import { addToList, changeInList, importList, LIST_NAMES, readList } from './lists';
 import { readLot, readLots, recordOutgoing, recordPackaging } from './lots';
 import { materialLot, materialStock, recordDelivery } from './materials';
@@ -30,6 +31,7 @@ const ROUTES = (
     ['GET', LISTS, (c, [list]) => readList(c, list)],
     ['POST', LISTS, (c, [list], body) => addToList(c, list, body)],
     ['POST', `${LISTS}/import`, (c, [list], body) => importList(c, list, body)],
+    ['POST', 'import', (c, _, body) => importAll(c, body)],
     ['PATCH', `${LISTS}/${ID}`, (c, [list, id], body) => changeInList(c, list, id, body)],
     ['GET', 'recipes', (c) => readRecipes(c)],
     ['POST', 'recipes', (c, _, body) => addBeer(c, body)],
