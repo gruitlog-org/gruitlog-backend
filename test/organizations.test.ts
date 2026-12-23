@@ -42,7 +42,7 @@ describe('creating the brewery', () => {
     const both = await Promise.all([api('POST', '/organizations', boss, { name: ' Brouwerij A ', locale: 'fr' }, over), api('POST', '/organizations', boss, { name: 'Brouwerij B' }, over)]);
     expect(both.map((r) => r.status).sort()).toEqual([201, 403]);
     const made = both.find((r) => r.status === 201)!.body;
-    expect((await api('GET', '/organizations/memberships', boss, undefined, over)).body).toEqual({ memberships: [{ id: made.id, name: made.name, locale: made.locale, role: 'admin', demoExpiresAt: null }], canCreateOrganization: false, instanceAdmin: true });
+    expect((await api('GET', '/organizations/memberships', boss, undefined, over)).body).toEqual({ memberships: [{ id: made.id, name: made.name, locale: made.locale, role: 'admin', demoExpiresAt: null, practising: true }], canCreateOrganization: false, instanceAdmin: true });
     expect(await DB.prepare('SELECT (SELECT COUNT(*) FROM organizations) AS o, (SELECT COUNT(*) FROM memberships) AS m').first()).toEqual({ o: 1, m: 1 });
     expect((await api('POST', '/organizations', boss, { name: 'C' }, over)).body.code).toBe('org_creation_disabled');
     await DB.batch(['memberships', 'organizations'].map((t) => DB.prepare(`DELETE FROM ${t}`)));

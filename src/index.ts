@@ -9,6 +9,7 @@ import { dispatchInstallerActivityRoute } from './installer-activity';
 import { dispatchOrganizationsRoute } from './organizations/router';
 import { dispatchDailyRoute } from './notify/daily';
 import { dispatchDevicesRoute } from './notify/devices';
+import { dispatchPracticeRoute } from './practice/practice';
 import { withQueryBudget } from './query-budget';
 import { dispatchRegisterRoute } from './register/router';
 
@@ -21,6 +22,7 @@ export default {
       const response =
         (await dispatchOrganizationsRoute(request, budgeted, pathname)) ??
         (await dispatchBackupRoute(request, budgeted, pathname)) ??
+        (await dispatchPracticeRoute(request, budgeted, pathname)) ??
         (await dispatchDevicesRoute(request, budgeted, pathname)) ??
         (await dispatchRegisterRoute(request, budgeted, pathname)) ??
         (await dispatchInstallerActivityRoute(request, budgeted, pathname)) ??

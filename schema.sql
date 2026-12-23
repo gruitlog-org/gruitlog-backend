@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS organizations (
   created_at TEXT NOT NULL,
   created_by_sub TEXT NOT NULL
   -- Laid out as the migration that added it leaves it.
-  , demo_expires_at TEXT, last_backup_at TEXT);
+  , demo_expires_at TEXT, last_backup_at TEXT, practising INTEGER NOT NULL DEFAULT 0 CHECK (practising IN (0, 1)), started_on TEXT, started_by TEXT, first_brew_no INTEGER NOT NULL DEFAULT 1);
 
 -- demo_expires_at is only for a demo brewery, set when it is made (src/demo).
 -- Such a brewery is the only one whose register can be deleted, so a real one
@@ -26,6 +26,13 @@ CREATE TABLE IF NOT EXISTS organizations (
 CREATE TRIGGER IF NOT EXISTS organizations_no_late_demo BEFORE UPDATE OF demo_expires_at ON organizations WHEN OLD.demo_expires_at IS NULL AND NEW.demo_expires_at IS NOT NULL
 BEGIN
   SELECT RAISE(ABORT, 'not_a_demo');
+END;
+
+-- A new brewery practises first (src/practice): only then its register can be
+-- wiped. Once it has started for real there is no way back.
+CREATE TRIGGER IF NOT EXISTS organizations_no_late_practice BEFORE UPDATE OF practising ON organizations WHEN NOT OLD.practising AND NEW.practising
+BEGIN
+  SELECT RAISE(ABORT, 'started_for_real');
 END;
 
 -- Who may do what. Someone is (issuer, user_sub), never a sub alone; an
@@ -261,12 +268,12 @@ CREATE INDEX IF NOT EXISTS idx_movements_brew ON stock_movements(brew_id);
 CREATE INDEX IF NOT EXISTS idx_movements_into_lot ON stock_movements(into_lot_id);
 CREATE INDEX IF NOT EXISTS idx_movements_day ON stock_movements(org_id, occurred_on);
 
--- Never changed, never deleted (a demo brewery excepted, as a whole).
+-- Never changed, never deleted (a demo or practising brewery excepted).
 CREATE TRIGGER IF NOT EXISTS movements_no_update BEFORE UPDATE ON stock_movements
 BEGIN
   SELECT RAISE(ABORT, 'ledger_append_only');
 END;
-CREATE TRIGGER IF NOT EXISTS movements_no_delete BEFORE DELETE ON stock_movements WHEN (SELECT demo_expires_at FROM organizations WHERE id = OLD.org_id) IS NULL
+CREATE TRIGGER IF NOT EXISTS movements_no_delete BEFORE DELETE ON stock_movements WHEN (SELECT demo_expires_at IS NULL AND NOT practising FROM organizations WHERE id = OLD.org_id)
 BEGIN
   SELECT RAISE(ABORT, 'ledger_append_only');
 END;
@@ -350,7 +357,7 @@ CREATE TRIGGER IF NOT EXISTS ac4_returns_no_update BEFORE UPDATE ON ac4_returns 
 BEGIN
   SELECT RAISE(ABORT, 'return_filed');
 END;
-CREATE TRIGGER IF NOT EXISTS ac4_returns_no_delete BEFORE DELETE ON ac4_returns WHEN OLD.status = 'filed' AND (SELECT demo_expires_at FROM organizations WHERE id = OLD.org_id) IS NULL
+CREATE TRIGGER IF NOT EXISTS ac4_returns_no_delete BEFORE DELETE ON ac4_returns WHEN OLD.status = 'filed' AND (SELECT demo_expires_at IS NULL AND NOT practising FROM organizations WHERE id = OLD.org_id)
 BEGIN
   SELECT RAISE(ABORT, 'return_filed');
 END;
@@ -362,7 +369,7 @@ CREATE TRIGGER IF NOT EXISTS ac4_lines_no_update BEFORE UPDATE ON ac4_lines WHEN
 BEGIN
   SELECT RAISE(ABORT, 'return_filed');
 END;
-CREATE TRIGGER IF NOT EXISTS ac4_lines_no_delete BEFORE DELETE ON ac4_lines WHEN (SELECT status FROM ac4_returns WHERE id = OLD.return_id) = 'filed' AND (SELECT demo_expires_at FROM organizations WHERE id = OLD.org_id) IS NULL
+CREATE TRIGGER IF NOT EXISTS ac4_lines_no_delete BEFORE DELETE ON ac4_lines WHEN (SELECT status FROM ac4_returns WHERE id = OLD.return_id) = 'filed' AND (SELECT demo_expires_at IS NULL AND NOT practising FROM organizations WHERE id = OLD.org_id)
 BEGIN
   SELECT RAISE(ABORT, 'return_filed');
 END;
@@ -374,7 +381,7 @@ CREATE TRIGGER IF NOT EXISTS ac4_movements_no_update BEFORE UPDATE ON ac4_moveme
 BEGIN
   SELECT RAISE(ABORT, 'return_filed');
 END;
-CREATE TRIGGER IF NOT EXISTS ac4_movements_no_delete BEFORE DELETE ON ac4_movements WHEN (SELECT status FROM ac4_returns WHERE id = OLD.return_id) = 'filed' AND (SELECT demo_expires_at FROM organizations WHERE id = OLD.org_id) IS NULL
+CREATE TRIGGER IF NOT EXISTS ac4_movements_no_delete BEFORE DELETE ON ac4_movements WHEN (SELECT status FROM ac4_returns WHERE id = OLD.return_id) = 'filed' AND (SELECT demo_expires_at IS NULL AND NOT practising FROM organizations WHERE id = OLD.org_id)
 BEGIN
   SELECT RAISE(ABORT, 'return_filed');
 END;
@@ -449,3 +456,4 @@ INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0004_yearly_rate.sql');
 INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0005_demo.sql');
 INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0006_backup.sql');
 INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0007_push_devices.sql');
+INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0008_practice.sql');

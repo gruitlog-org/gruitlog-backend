@@ -22,6 +22,10 @@ export interface OrganizationRow {
   created_by_sub: string;
   // A demo brewery only: when it goes.
   demo_expires_at: string | null;
+  // 1: trying it out, and the register can still be wiped (src/practice).
+  practising: number;
+  started_on: string | null;
+  first_brew_no: number;
 }
 
 export interface MembershipRow {

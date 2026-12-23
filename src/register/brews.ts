@@ -20,7 +20,7 @@ export async function planBrew(c: Context, body: Record<string, unknown>): Promi
   const mashAt = moment(body.mashAt, 'mashAt');
   await ownRows(c, 'recipe_versions', [recipeId]);
   const row = await c.db
-    .prepare("INSERT INTO brews (id, org_id, number, recipe_id, status, mash_at, created_at) SELECT ?1, ?2, (SELECT COALESCE(MAX(number), 0) + 1 FROM brews WHERE org_id = ?2), ?3, 'planned', ?4, ?5 RETURNING id, number")
+    .prepare("INSERT INTO brews (id, org_id, number, recipe_id, status, mash_at, created_at) SELECT ?1, ?2, (SELECT MAX(COALESCE((SELECT MAX(number) FROM brews WHERE org_id = ?2), 0) + 1, first_brew_no) FROM organizations WHERE id = ?2), ?3, 'planned', ?4, ?5 RETURNING id, number")
     .bind(crypto.randomUUID(), c.org, recipeId, mashAt, c.now)
     .first<{ id: string; number: number }>();
   return json(row, 201);

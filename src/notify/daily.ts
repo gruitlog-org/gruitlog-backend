@@ -45,7 +45,7 @@ export async function dispatchDailyRoute(request: Request, env: Env, pathname: s
 
   const now = today();
   const waiting = '(notified_on IS NULL OR notified_on < ?1)';
-  const first = await env.DB.prepare(`SELECT org_id AS org FROM push_devices WHERE ${waiting} ORDER BY org_id LIMIT 1`).bind(now).first<{ org: string }>();
+  const first = await env.DB.prepare(`SELECT org_id AS org, (SELECT practising FROM organizations WHERE id = org_id) AS practising FROM push_devices WHERE ${waiting} ORDER BY org_id LIMIT 1`).bind(now).first<{ org: string; practising: number }>();
   if (!first) return json({ sent: 0, left: 0 });
 
   const { results: devices } = await env.DB.prepare(
@@ -75,7 +75,7 @@ export async function dispatchDailyRoute(request: Request, env: Env, pathname: s
     const result = await sendPush(
       env,
       { endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } },
-      { title: t.title, body: [...lines, ...(mine.length > LINES ? [`+ ${mine.length - LINES}`] : [])].join('\n'), url: mine.every((x) => x.kind === 'reading') ? '/' : '/console', tag: 'daily' }
+      { title: first.practising ? `${t.title} (${t.practice})` : t.title, body: [...lines, ...(mine.length > LINES ? [`+ ${mine.length - LINES}`] : [])].join('\n'), url: mine.every((x) => x.kind === 'reading') ? '/' : '/console', tag: 'daily' }
     );
     if (result.ok) sent++;
     else if (result.gone) gone.push(d.endpoint);

@@ -43,8 +43,8 @@ export async function dispatchBackupRoute(request: Request, env: Env, pathname: 
 
 async function readContents(env: Env, org: string): Promise<Response> {
   const counts = TABLES.map((t) => `(SELECT COUNT(*) FROM ${t.name} WHERE org_id = ?1) AS ${t.name}`).join(', ');
-  const row = (await env.DB.prepare(`SELECT last_backup_at, ${counts} FROM organizations WHERE id = ?1`).bind(org).first<Record<string, number | string | null>>())!;
-  return json({ lastBackupAt: row.last_backup_at, tables: TABLES.map((t) => ({ name: t.name, columns: t.columns, rows: row[t.name] })) });
+  const row = (await env.DB.prepare(`SELECT last_backup_at, first_brew_no, ${counts} FROM organizations WHERE id = ?1`).bind(org).first<Record<string, number | string | null>>())!;
+  return json({ lastBackupAt: row.last_backup_at, firstBrewNo: row.first_brew_no, tables: TABLES.map((t) => ({ name: t.name, columns: t.columns, rows: row[t.name] })) });
 }
 
 // The database writes the JSON and the Worker only passes it on.
@@ -82,6 +82,13 @@ async function finish(env: Env, org: string, body: Record<string, unknown>): Pro
   const text = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, DETAIL) || null : null);
   const name = text(brewery.name);
   if (!name) return errorJson('backup_damaged', 400);
+
+  // A practice stays one, and may not end up in a real register: what was
+  // "filed" in it never was. A backup from before there was practising is real.
+  const practising = brewery.practising === true;
+  const now = await env.DB.prepare('SELECT practising FROM organizations WHERE id = ?').bind(org).first<{ practising: number }>();
+  if (practising && !now!.practising) return errorJson('restore_practice', 409);
+  const firstBrewNo = Number.isSafeInteger(brewery.firstBrewNo) && (brewery.firstBrewNo as number) > 0 ? brewery.firstBrewNo : 1;
 
   // Did every piece arrive?
   const counts = (body.counts && typeof body.counts === 'object' ? body.counts : {}) as Record<string, unknown>;
@@ -121,8 +128,8 @@ async function finish(env: Env, org: string, body: Record<string, unknown>): Pro
         .bind(org),
       refuseIf(-2, strangers),
       db
-        .prepare('UPDATE organizations SET name = ?, locale = ?, address = ?, warehousekeeper_no = ?, warehouse_no = ?, payment_mode = ? WHERE id = ?')
-        .bind(name, isLocale(brewery.locale) ? brewery.locale : 'nl', text(brewery.address), text(brewery.warehousekeeperNo), text(brewery.warehouseNo), brewery.paymentMode === 'periodic' ? 'periodic' : 'immediate', org),
+        .prepare('UPDATE organizations SET name = ?, locale = ?, address = ?, warehousekeeper_no = ?, warehouse_no = ?, payment_mode = ?, practising = ?, started_on = ?, first_brew_no = ? WHERE id = ?')
+        .bind(name, isLocale(brewery.locale) ? brewery.locale : 'nl', text(brewery.address), text(brewery.warehousekeeperNo), text(brewery.warehouseNo), brewery.paymentMode === 'periodic' ? 'periodic' : 'immediate', practising ? 1 : 0, text(brewery.startedOn), firstBrewNo, org),
       db.prepare('DELETE FROM restore_rows WHERE org_id = ?').bind(org),
     ]);
   } catch (err) {

@@ -13,7 +13,7 @@ describe('invitations', () => {
     const invited = await invite(org, ` ${bram.email.toUpperCase()} `);
     expect(invited).toMatchObject({ status: 201, body: { email: bram.email, role: 'brewer', status: 'pending', loginUrl: 'https://radjow.test/console' } });
     expect((await api('GET', `/organizations/${org.id}`, bram)).status).toBe(403);
-    expect((await api('GET', '/organizations/memberships', { ...bram, email: bram.email.toUpperCase() })).body.memberships).toEqual([{ id: org.id, name: 'Test brewery', locale: 'nl', role: 'brewer', demoExpiresAt: null }]);
+    expect((await api('GET', '/organizations/memberships', { ...bram, email: bram.email.toUpperCase() })).body.memberships).toEqual([{ id: org.id, name: 'Test brewery', locale: 'nl', role: 'brewer', demoExpiresAt: null, practising: false }]);
     expect((await api('GET', `/organizations/${org.id}`, bram)).status).toBe(200);
   });
 

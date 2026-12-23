@@ -6,6 +6,7 @@ import type { Task } from '../excise/tasks';
 export type Notified = 'return' | 'declaration' | 'declaration_send' | 'reading';
 interface Texts {
   title: string;
+  practice: string;
   welcomeTitle: string;
   welcome: string;
   late: string;
@@ -18,6 +19,7 @@ const day = (d: unknown) => String(d).slice(5).split('-').reverse().map(Number).
 const TEXTS: Record<string, Texts> = {
   nl: {
     title: 'Te doen in de brouwerij',
+    practice: 'oefening',
     welcomeTitle: 'Meldingen staan aan',
     welcome: '’s Ochtends hoor je het als er iets dringend is.',
     late: 'Te laat',
@@ -32,6 +34,7 @@ const TEXTS: Record<string, Texts> = {
   },
   fr: {
     title: 'À faire à la brasserie',
+    practice: 'exercice',
     welcomeTitle: 'Les notifications sont activées',
     welcome: 'Vous serez averti le matin s’il y a quelque chose d’urgent.',
     late: 'En retard',
@@ -46,6 +49,7 @@ const TEXTS: Record<string, Texts> = {
   },
   en: {
     title: 'To do at the brewery',
+    practice: 'practice',
     welcomeTitle: 'Notifications are on',
     welcome: 'You will hear in the morning when something is urgent.',
     late: 'Overdue',

@@ -22,6 +22,8 @@ function toJson(row: OrganizationRow) {
     paymentMode: row.payment_mode,
     createdAt: row.created_at,
     demoExpiresAt: row.demo_expires_at,
+    practising: row.practising === 1,
+    startedOn: row.started_on,
   };
 }
 
@@ -47,12 +49,12 @@ export async function listMemberships(request: Request, env: Env): Promise<Respo
   await reconcilePendingInvites(env, caller);
   await syncAllMembers(env);
   const { results } = await env.DB.prepare(
-    `SELECT o.id, o.name, o.locale, m.role, o.demo_expires_at AS demoExpiresAt FROM memberships m JOIN organizations o ON o.id = m.org_id
+    `SELECT o.id, o.name, o.locale, m.role, o.demo_expires_at AS demoExpiresAt, o.practising FROM memberships m JOIN organizations o ON o.id = m.org_id
      WHERE m.issuer = ? AND m.user_sub = ? AND m.status = 'active' ORDER BY o.created_at, o.id`
   )
     .bind(caller.issuer, caller.sub)
-    .all<{ id: string; name: string; locale: string; role: OrgRole; demoExpiresAt: string | null }>();
-  return json({ memberships: results, canCreateOrganization: (await creationRefusal(env, caller)) === null, instanceAdmin: isInstanceAdmin(env, caller), ...(isDemoInstallation(env) ? { installUrl: env.DEMO_INSTALL_URL || null } : {}) });
+    .all<{ id: string; name: string; locale: string; role: OrgRole; demoExpiresAt: string | null; practising: number }>();
+  return json({ memberships: results.map((m) => ({ ...m, practising: m.practising === 1 })), canCreateOrganization: (await creationRefusal(env, caller)) === null, instanceAdmin: isInstanceAdmin(env, caller), ...(isDemoInstallation(env) ? { installUrl: env.DEMO_INSTALL_URL || null } : {}) });
 }
 
 export async function createOrganization(request: Request, env: Env): Promise<Response> {
@@ -72,7 +74,7 @@ export async function createOrganization(request: Request, env: Env): Promise<Re
   // "None yet" again as the INSERT's own condition: two first creations at
   // once can't both get through. The membership only follows a written row.
   const [inserted] = await env.DB.batch([
-    env.DB.prepare(`INSERT INTO organizations (id, name, locale, created_at, created_by_sub) SELECT ?, ?, ?, ?, ? WHERE ${severalAllowed(env) ? '1' : NONE_YET}`).bind(id, name, locale, now, caller.sub),
+    env.DB.prepare(`INSERT INTO organizations (id, name, locale, created_at, created_by_sub, practising) SELECT ?, ?, ?, ?, ?, 1 WHERE ${severalAllowed(env) ? '1' : NONE_YET}`).bind(id, name, locale, now, caller.sub),
     env.DB.prepare(
       `INSERT INTO memberships (id, org_id, user_sub, issuer, invited_email, role, status, invited_at, accepted_at)
        SELECT ?, id, ?, ?, ?, 'admin', 'active', ?, ? FROM organizations WHERE id = ?`

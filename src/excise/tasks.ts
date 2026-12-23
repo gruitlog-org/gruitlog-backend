@@ -74,7 +74,7 @@ export async function workOutTasks(c: Context): Promise<{ today: string; tasks: 
         .prepare('SELECT DISTINCT a.id, a.week_from AS "from", a.week_to AS "to", a.reference FROM ac4_returns a JOIN ac4_movements x ON x.return_id = a.id JOIN stock_movements r ON r.reverses_id = x.movement_id WHERE a.org_id = ?')
         .bind(c.org),
       c.db.prepare('SELECT address, warehousekeeper_no, warehouse_no FROM organizations WHERE id = ?').bind(c.org),
-      c.db.prepare('SELECT last_backup_at AS last, (SELECT recorded_at FROM stock_movements WHERE org_id = ?1 ORDER BY seq LIMIT 1) AS first FROM organizations WHERE id = ?1').bind(c.org),
+      c.db.prepare('SELECT practising, last_backup_at AS last, (SELECT recorded_at FROM stock_movements WHERE org_id = ?1 ORDER BY seq LIMIT 1) AS first FROM organizations WHERE id = ?1').bind(c.org),
     ]),
     confirmedRates(c),
   ]);
@@ -107,9 +107,9 @@ export async function workOutTasks(c: Context): Promise<{ today: string; tasks: 
   const own = org.results[0] as Record<string, string | null>;
   if (Object.values(own).some((v) => !v)) add('details', null, {});
 
-  const { last, first } = backup.results[0] as { last: string | null; first: string | null };
+  const { last, first, practising } = backup.results[0] as { last: string | null; first: string | null; practising: number };
   const backupDue = last ? addDays(dayOf(last), BACKUP_EVERY) : first && addDays(dayOf(first), FIRST_BACKUP_AFTER);
-  if (first && backupDue && backupDue <= now) add('backup', backupDue, {});
+  if (!practising && first && backupDue && backupDue <= now) add('backup', backupDue, {});
 
   // By day; without one, first: nobody else will remind them.
   tasks.sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''));
