@@ -37,7 +37,7 @@ export const ERROR_TEXTS = {
   different_beers: 'Deze brouwsels zijn niet van hetzelfde bier',
   week_not_over: 'Deze week is nog niet voorbij',
   return_changed: 'De cijfers zijn intussen veranderd. Kijk ze opnieuw na.',
-  needs_a_person: 'Deze week bevat een product dat Radjow niet kan berekenen. Vraag het na bij de douane.',
+  needs_a_person: 'Deze week bevat een product dat gruitlog niet kan berekenen. Vraag het na bij de douane.',
   rate_not_confirmed: 'Bevestig eerst het accijnstarief voor {year}',
   conditions_required: 'Het verlaagde tarief geldt alleen als de brouwerij aan de voorwaarden voldoet',
   reference_required: 'Geef het nummer dat je van de douane kreeg',
@@ -46,6 +46,7 @@ export const ERROR_TEXTS = {
   shipment_incomplete: 'Een levering onder schorsing heeft een klant en een e-AD-nummer nodig',
   restore_not_empty: 'Een back-up terugzetten kan alleen in een lege brouwerij, en hier staat al iets in',
   restore_already_here: 'Deze back-up staat al in een andere brouwerij op deze installatie',
+  push_not_possible: 'Meldingen lukken niet in deze browser',
   backup_damaged: 'Dit bestand is geen volledige back-up. Er is niets teruggezet.',
 } as const satisfies Record<string, string>;
 

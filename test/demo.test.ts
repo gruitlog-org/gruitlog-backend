@@ -106,7 +106,7 @@ describe('the example, whatever the day', () => {
       expect([...t.columns, 'org_id'].sort(), t.name).toEqual(results.map((c) => c.name).sort());
     }
     // And no table forgotten: memberships and rates are written apart.
-    expect([...snapshot.tables.map((t) => t.name), 'memberships', 'yearly_rates', 'restore_rows'].sort()).toEqual((await tables()).sort());
+    expect([...snapshot.tables.map((t) => t.name), 'memberships', 'yearly_rates', 'restore_rows', 'push_devices'].sort()).toEqual((await tables()).sort());
   });
 });
 

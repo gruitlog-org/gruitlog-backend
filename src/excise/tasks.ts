@@ -38,6 +38,10 @@ const BACKUP_EVERY = 30;
 const FIRST_BACKUP_AFTER = 7;
 
 export async function readTasks(c: Context): Promise<Response> {
+  return json(await workOutTasks(c));
+}
+
+export async function workOutTasks(c: Context): Promise<{ today: string; tasks: Task[] }> {
   const now = today();
   const horizon = addDays(now, BEST_BEFORE_AHEAD);
   const [weeks, [brews, short, unsent, materials, beer, takenBack, org, backup], rates] = await Promise.all([
@@ -109,5 +113,5 @@ export async function readTasks(c: Context): Promise<Response> {
 
   // By day; without one, first: nobody else will remind them.
   tasks.sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''));
-  return json({ today: now, tasks });
+  return { today: now, tasks };
 }

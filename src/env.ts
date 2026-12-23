@@ -20,6 +20,10 @@ export interface Env {
   // The demo installation only: the bootstrapper's key, and where "install your own" is.
   BOOTSTRAP_API_KEY?: string;
   DEMO_INSTALL_URL?: string;
-  // The installer's key for its quiet check (installer-activity.ts); set by the installer.
+  // The installation's key for notifications (notify/web-push.ts), made by the
+  // installer. Without it they are not offered.
+  WEB_PUSH_KEY?: string;
+  // The installer's key for its quiet check (installer-activity.ts) and the
+  // daily notifications (notify/daily.ts); set by the installer.
   INSTALLER_INTERNAL_KEY?: string;
 }

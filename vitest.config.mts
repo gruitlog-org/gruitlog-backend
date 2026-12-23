@@ -43,6 +43,7 @@ export default defineConfig({
                 INSTANCE_ADMIN_EMAILS: '*@mail.test, boss@example.test',
                 DEFAULT_IDP_ISSUER_URL: 'https://issuer.test/',
                 DEFAULT_IDP_CLIENT_ID: '',
+                WEB_PUSH_KEY: '',
                 DEFAULT_IDP_CLIENT_SECRET: '',
                 // Every test makes its own organisation; those about 'single' pass that.
                 ORG_CREATION: 'admins',

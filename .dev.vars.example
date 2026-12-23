@@ -3,3 +3,5 @@ PUBLIC_BASE_URL=http://localhost:8887
 # Who may create the brewery: addresses, or *@domain. Everyone else is invited.
 INSTANCE_ADMIN_EMAILS=*@brouwerij.test
 DEFAULT_IDP_ISSUER_URL=http://localhost:8893
+# Notifications, only to try them here: a P-256 private key, PKCS#8 in base64.
+# WEB_PUSH_KEY=

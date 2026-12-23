@@ -114,7 +114,7 @@ async function deleteExpired(env: Env): Promise<Response> {
   // What points at something goes before it. A reversal points at a movement
   // of its own table: those first.
   await env.DB.batch([
-    ...['restore_rows', 'ac4_movements', 'ac4_lines', 'ac4_returns', 'declaration_brews', 'declarations'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE org_id = ?`).bind(id)),
+    ...['push_devices', 'restore_rows', 'ac4_movements', 'ac4_lines', 'ac4_returns', 'declaration_brews', 'declarations'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE org_id = ?`).bind(id)),
     env.DB.prepare('DELETE FROM stock_movements WHERE org_id = ? AND reverses_id IS NOT NULL').bind(id),
     ...['stock_movements', 'yearly_rates', 'documents', 'lot_brews', 'finished_lots', 'brew_readings', 'brew_vessels', 'brews', 'material_lots', 'recipe_lines', 'recipe_versions', 'beers', 'formats', 'vessels', 'materials', 'partners', 'memberships'].map((t) =>
       env.DB.prepare(`DELETE FROM ${t} WHERE org_id = ?`).bind(id)

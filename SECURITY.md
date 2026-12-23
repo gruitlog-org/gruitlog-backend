@@ -8,4 +8,4 @@ with it. You get an answer, and credit in the advisory if you wish.
 Test on your own installation (`node dev.mjs` in the `radjow` repo starts
 one on your computer), never on someone else's data.
 
-Radjow has no release yet: only the main branch is supported.
+gruitlog has no release yet: only the main branch is supported.

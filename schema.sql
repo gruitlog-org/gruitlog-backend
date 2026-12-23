@@ -421,6 +421,21 @@ CREATE TABLE IF NOT EXISTS restore_rows (
   PRIMARY KEY (org_id, position)
 );
 
+-- A phone or computer that wants to hear what is due (src/notify). Not part of
+-- the register, and not in a backup.
+CREATE TABLE IF NOT EXISTS push_devices (
+  org_id TEXT NOT NULL REFERENCES organizations(id),
+  endpoint TEXT NOT NULL,           -- the address its browser's maker gave it
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  issuer TEXT NOT NULL,             -- whose it is: no longer a member, no more messages
+  user_sub TEXT NOT NULL,
+  locale TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  notified_on TEXT,                 -- the last day it was looked at
+  PRIMARY KEY (org_id, endpoint)
+);
+
 -- wrangler's own bookkeeping of applied migrations.
 CREATE TABLE IF NOT EXISTS d1_migrations(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -433,3 +448,4 @@ INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0003_reports.sql');
 INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0004_yearly_rate.sql');
 INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0005_demo.sql');
 INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0006_backup.sql');
+INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0007_push_devices.sql');

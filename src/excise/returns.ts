@@ -1,5 +1,5 @@
 // The weekly excise return (AC4): what was released from suspension, per
-// product, with what is due. Radjow works out the figures; the brewer types
+// product, with what is due. gruitlog works out the figures; the brewer types
 // them in at customs and records here that it is done.
 import type { Context } from '../register/context';
 import { json } from '../http';
@@ -33,7 +33,7 @@ export interface Line extends Partial<Amounts> {
   // that year's, the normal one.
   year: number;
   bracket: Bracket;
-  // False: Radjow does not know what is due on it.
+  // False: gruitlog does not know what is due on it.
   known: boolean;
 }
 export interface Week {
