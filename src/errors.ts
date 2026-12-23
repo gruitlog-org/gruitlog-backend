@@ -44,6 +44,9 @@ export const ERROR_TEXTS = {
   brew_declared: 'Dit brouwsel staat al op een brouwaangifte',
   already_filed: 'Dit is al ingediend',
   shipment_incomplete: 'Een levering onder schorsing heeft een klant en een e-AD-nummer nodig',
+  restore_not_empty: 'Een back-up terugzetten kan alleen in een lege brouwerij, en hier staat al iets in',
+  restore_already_here: 'Deze back-up staat al in een andere brouwerij op deze installatie',
+  backup_damaged: 'Dit bestand is geen volledige back-up. Er is niets teruggezet.',
 } as const satisfies Record<string, string>;
 
 export type ErrorCode = keyof typeof ERROR_TEXTS;

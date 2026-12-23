@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS organizations (
   created_at TEXT NOT NULL,
   created_by_sub TEXT NOT NULL
   -- Laid out as the migration that added it leaves it.
-  , demo_expires_at TEXT);
+  , demo_expires_at TEXT, last_backup_at TEXT);
 
 -- demo_expires_at is only for a demo brewery, set when it is made (src/demo).
 -- Such a brewery is the only one whose register can be deleted, so a real one
@@ -410,6 +410,17 @@ CREATE TABLE IF NOT EXISTS yearly_rates (
   PRIMARY KEY (org_id, year)
 );
 
+-- A backup being put back, set aside piece by piece until it is complete
+-- (src/backup). Then it moves to the real tables in one go, or not at all.
+CREATE TABLE IF NOT EXISTS restore_rows (
+  org_id TEXT NOT NULL REFERENCES organizations(id),
+  position INTEGER NOT NULL,
+  table_name TEXT NOT NULL,
+  rows TEXT NOT NULL,               -- JSON: a list of rows
+  fine INTEGER NOT NULL DEFAULT 1 CHECK (fine = 1), -- 0 stops the whole restore
+  PRIMARY KEY (org_id, position)
+);
+
 -- wrangler's own bookkeeping of applied migrations.
 CREATE TABLE IF NOT EXISTS d1_migrations(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -421,3 +432,4 @@ INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0002_register.sql');
 INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0003_reports.sql');
 INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0004_yearly_rate.sql');
 INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0005_demo.sql');
+INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0006_backup.sql');

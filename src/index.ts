@@ -3,6 +3,7 @@
 // register: stock, brews, beer, tracing (register/).
 import type { Env } from './env';
 import { json } from './http';
+import { dispatchBackupRoute } from './backup/backup';
 import { dispatchDemoRoute } from './demo/demo';
 import { dispatchInstallerActivityRoute } from './installer-activity';
 import { dispatchOrganizationsRoute } from './organizations/router';
@@ -17,6 +18,7 @@ export default {
       const { pathname } = new URL(request.url);
       const response =
         (await dispatchOrganizationsRoute(request, budgeted, pathname)) ??
+        (await dispatchBackupRoute(request, budgeted, pathname)) ??
         (await dispatchRegisterRoute(request, budgeted, pathname)) ??
         (await dispatchInstallerActivityRoute(request, budgeted, pathname)) ??
         (await dispatchDemoRoute(request, budgeted, pathname));

@@ -20,7 +20,8 @@ export interface Task {
     | 'best_before'
     | 'taken_back' // on a filed return, and taken back afterwards
     | 'rate' // this year's (or, from December, next year's) excise rate, not confirmed yet
-    | 'details'; // the brewery's own numbers, for the papers
+    | 'details' // the brewery's own numbers, for the papers
+    | 'backup'; // none made, or not for a month
   // Null: no day, but still to do.
   due: string | null;
   // What it is about, for the screen's own words.
@@ -33,11 +34,13 @@ export interface Task {
 const READING_EVERY = 3;
 const ORDER_AHEAD = 7;
 const BEST_BEFORE_AHEAD = 60;
+const BACKUP_EVERY = 30;
+const FIRST_BACKUP_AFTER = 7;
 
 export async function readTasks(c: Context): Promise<Response> {
   const now = today();
   const horizon = addDays(now, BEST_BEFORE_AHEAD);
-  const [weeks, [brews, short, unsent, materials, beer, takenBack, org], rates] = await Promise.all([
+  const [weeks, [brews, short, unsent, materials, beer, takenBack, org, backup], rates] = await Promise.all([
     openWeeks(c),
     c.db.batch([
       c.db
@@ -67,6 +70,7 @@ export async function readTasks(c: Context): Promise<Response> {
         .prepare('SELECT DISTINCT a.id, a.week_from AS "from", a.week_to AS "to", a.reference FROM ac4_returns a JOIN ac4_movements x ON x.return_id = a.id JOIN stock_movements r ON r.reverses_id = x.movement_id WHERE a.org_id = ?')
         .bind(c.org),
       c.db.prepare('SELECT address, warehousekeeper_no, warehouse_no FROM organizations WHERE id = ?').bind(c.org),
+      c.db.prepare('SELECT last_backup_at AS last, (SELECT recorded_at FROM stock_movements WHERE org_id = ?1 ORDER BY seq LIMIT 1) AS first FROM organizations WHERE id = ?1').bind(c.org),
     ]),
     confirmedRates(c),
   ]);
@@ -98,6 +102,10 @@ export async function readTasks(c: Context): Promise<Response> {
   for (const r of takenBack.results as { id: string; from: string; to: string; reference: string }[]) add('taken_back', null, { from: r.from, to: r.to, reference: r.reference }, r.id);
   const own = org.results[0] as Record<string, string | null>;
   if (Object.values(own).some((v) => !v)) add('details', null, {});
+
+  const { last, first } = backup.results[0] as { last: string | null; first: string | null };
+  const backupDue = last ? addDays(dayOf(last), BACKUP_EVERY) : first && addDays(dayOf(first), FIRST_BACKUP_AFTER);
+  if (first && backupDue && backupDue <= now) add('backup', backupDue, {});
 
   // By day; without one, first: nobody else will remind them.
   tasks.sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''));
