@@ -154,7 +154,7 @@ describe('beer', () => {
     expect((await b.call('GET', 'trace?q=L1')).body.finishedLots).toHaveLength(1);
   });
 
-  it('a blend says how much of each, and is of one beer', async () => {
+  it('a blend says how much of each, and what it is when the beers differ', async () => {
     const b = await seedBrewery();
     const [one, two] = [await planBrew(b), await planBrew(b)];
     const body = { requestId: rid(), on: TODAY, lotNo: 'B', formatId: b.bottle, units: 10, platoC: 1400, abvC: 600 };
@@ -163,6 +163,28 @@ describe('beer', () => {
     const bruin = (await b.call('GET', 'recipes')).body.find((r: { id: string }) => r.id === other).recipe.id;
     const three = (await b.make('brews', { recipeId: bruin, mashAt: `${TODAY}T07:00:00Z` })).id;
     expect((await b.call('POST', 'lots', { ...body, brews: [{ brewId: one, volumeMl: 1 }, { brewId: three, volumeMl: 1 }] })).body.code).toBe('different_beers');
+    // Unless it says what it is now.
+    const blend = (await b.make('recipes', { name: 'Blend' })).id;
+    expect((await b.call('GET', 'recipes')).body.find((r: { id: string }) => r.id === blend).recipe).toBeNull();
+    await b.make('lots', { ...body, beerId: blend, brews: [{ brewId: one, volumeMl: 1 }, { brewId: three, volumeMl: 1 }] });
+    expect((await b.call('GET', 'lots')).body).toMatchObject([{ beer: 'Blend' }]);
+  });
+
+  it('part of a brew becomes another beer; the malt is found in both', async () => {
+    const b = await seedBrewery();
+    const malt = await deliver(b, b.malt, 'M', 50_000);
+    const brewId = await planBrew(b);
+    await b.make(`brews/${brewId}/consumption`, { requestId: rid(), on: TODAY, lines: [{ lotId: malt, quantity: 40_000 }] });
+    await bottle(b, 'NOW', [{ brewId }], 1000);
+    const aged = (await b.make('recipes', { name: 'Blond Barrel Aged' })).id;
+    const lot = { requestId: rid(), on: TODAY, lotNo: 'BA', formatId: b.bottle, units: 200, platoC: 1500, abvC: 720, brews: [{ brewId }] };
+    expect((await b.call('POST', 'lots', { ...lot, beerId: (await seedBrewery()).beer })).status).toBe(404);
+    await b.make('lots', { ...lot, beerId: aged });
+    expect((await b.call('GET', `trace/material/${malt}`)).body.finishedLots.map((l: { beer: string }) => l.beer).sort()).toEqual(['Blond', 'Blond Barrel Aged']);
+    expect((await b.call('GET', `brews/${brewId}`)).body.lots.map((l: { beer: string }) => l.beer).sort()).toEqual(['Blond', 'Blond Barrel Aged']);
+    // A recipe can still come later.
+    expect((await b.call('PATCH', `recipes/${aged}`, { targetPlatoC: 1500, lines: [{ materialId: b.malt, gPerHl: 100 }] })).status).toBe(200);
+    expect((await b.call('GET', 'recipes')).body.find((r: { id: string }) => r.id === aged).recipe.version).toBe(1);
   });
 });
 

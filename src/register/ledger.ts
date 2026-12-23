@@ -21,6 +21,10 @@ export interface Movement {
   reason?: string | null;
 }
 
+// How a lot (finished_lots f) came to be: packaged here, or counted as the
+// brewery began (import.ts), in the same moment as the lot itself was made.
+export const ORIGIN = "(m.kind = 'packaging' OR (m.kind = 'count' AND m.recorded_at = f.created_at)) AND NOT EXISTS (SELECT 1 FROM stock_movements r WHERE r.reverses_id = m.id)";
+
 const NEXT_SEQ = '(SELECT COALESCE(MAX(seq), 0) FROM stock_movements WHERE org_id = ?1)';
 
 // All movements of one request, in one statement, whatever their number.

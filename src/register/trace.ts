@@ -2,6 +2,7 @@
 // back does not count.
 import type { Context } from './context';
 import { json } from '../http';
+import { ORIGIN } from './ledger';
 import { notFound, text } from './validate';
 
 const LIVE = 'NOT EXISTS (SELECT 1 FROM stock_movements r WHERE r.reverses_id = m.id)';
@@ -21,7 +22,7 @@ export async function searchLots(c: Context, query: unknown): Promise<Response> 
     c.db
       .prepare(
         `SELECT f.id, f.lot_no AS lotNo, e.name AS name, o.name AS detail, f.packaged_on AS "on" FROM finished_lots f JOIN beers e ON e.id = f.beer_id JOIN formats o ON o.id = f.format_id
-         WHERE f.org_id = ?1 AND f.lot_no LIKE ?2 ESCAPE '\\' AND EXISTS (SELECT 1 FROM stock_movements m WHERE m.finished_lot_id = f.id AND m.kind = 'packaging' AND ${LIVE}) ORDER BY f.packaged_on DESC LIMIT 50`
+         WHERE f.org_id = ?1 AND f.lot_no LIKE ?2 ESCAPE '\\' AND EXISTS (SELECT 1 FROM stock_movements m WHERE m.finished_lot_id = f.id AND ${ORIGIN}) ORDER BY f.packaged_on DESC LIMIT 50`
       )
       .bind(c.org, like),
   ]);
@@ -33,10 +34,10 @@ const lotsWithCustomers = (c: Context, lots: string, bind: string) => [
   c.db
     .prepare(
       `SELECT f.id, f.lot_no AS lotNo, e.name AS beer, o.name AS format, f.packaged_on AS packagedOn, f.best_before AS bestBefore,
-         (SELECT COALESCE(SUM(quantity), 0) FROM stock_movements m WHERE m.finished_lot_id = f.id AND m.kind = 'packaging' AND ${LIVE}) AS packaged,
+         (SELECT COALESCE(SUM(quantity), 0) FROM stock_movements m WHERE m.finished_lot_id = f.id AND ${ORIGIN}) AS packaged,
          (SELECT COALESCE(SUM(quantity), 0) FROM stock_movements WHERE finished_lot_id = f.id) AS here
        FROM finished_lots f JOIN beers e ON e.id = f.beer_id JOIN formats o ON o.id = f.format_id
-       WHERE f.org_id = ?1 AND f.id IN (${lots}) AND EXISTS (SELECT 1 FROM stock_movements m WHERE m.finished_lot_id = f.id AND m.kind = 'packaging' AND ${LIVE}) ORDER BY f.packaged_on, f.lot_no`
+       WHERE f.org_id = ?1 AND f.id IN (${lots}) AND EXISTS (SELECT 1 FROM stock_movements m WHERE m.finished_lot_id = f.id AND ${ORIGIN}) ORDER BY f.packaged_on, f.lot_no`
     )
     .bind(c.org, bind),
   c.db
@@ -72,7 +73,7 @@ export async function traceMaterial(c: Context, lotId: string): Promise<Response
 export async function traceFinished(c: Context, lotId: string): Promise<Response> {
   const [lots, sales, brews, materials] = await c.db.batch([
     ...lotsWithCustomers(c, 'SELECT ?2', lotId),
-    c.db.prepare('SELECT b.id, b.number, b.mash_at AS mashAt, lb.volume_ml AS volumeMl FROM lot_brews lb JOIN brews b ON b.id = lb.brew_id WHERE lb.org_id = ? AND lb.lot_id = ? ORDER BY b.number').bind(c.org, lotId),
+    c.db.prepare('SELECT b.id, b.number, e.name AS beer, b.mash_at AS mashAt, lb.volume_ml AS volumeMl FROM lot_brews lb JOIN brews b ON b.id = lb.brew_id JOIN recipe_versions v ON v.id = b.recipe_id JOIN beers e ON e.id = v.beer_id WHERE lb.org_id = ? AND lb.lot_id = ? ORDER BY b.number').bind(c.org, lotId),
     c.db
       .prepare(
         `SELECT ${MATERIAL}, -SUM(m.quantity) AS quantity, b.number AS brewNo FROM stock_movements m JOIN material_lots l ON l.id = m.material_lot_id JOIN materials t ON t.id = l.material_id JOIN partners p ON p.id = l.supplier_id LEFT JOIN brews b ON b.id = m.brew_id

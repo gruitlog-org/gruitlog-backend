@@ -40,7 +40,7 @@ export async function readBrew(c: Context, brewId: string): Promise<Response> {
     c.db.prepare('SELECT id, taken_at AS takenAt, kind, value_c AS value, note, recorded_by AS "by" FROM brew_readings WHERE brew_id = ? AND org_id = ? ORDER BY taken_at, id').bind(brewId, c.org),
     c.db
       .prepare(
-        `SELECT f.id, f.lot_no AS lotNo, o.name AS format, f.packaged_on AS packagedOn, lb.volume_ml AS volumeMl FROM lot_brews lb JOIN finished_lots f ON f.id = lb.lot_id JOIN formats o ON o.id = f.format_id
+        `SELECT f.id, f.lot_no AS lotNo, e.name AS beer, o.name AS format, f.packaged_on AS packagedOn, lb.volume_ml AS volumeMl FROM lot_brews lb JOIN finished_lots f ON f.id = lb.lot_id JOIN beers e ON e.id = f.beer_id JOIN formats o ON o.id = f.format_id
          WHERE lb.brew_id = ? AND lb.org_id = ? AND EXISTS (SELECT 1 FROM stock_movements m WHERE m.finished_lot_id = f.id AND m.kind = 'packaging' AND ${LIVE}) ORDER BY f.packaged_on, f.lot_no`
       )
       .bind(brewId, c.org),

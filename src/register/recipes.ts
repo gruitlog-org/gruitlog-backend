@@ -13,7 +13,8 @@ interface VersionRow {
   wortYieldBp: number | null;
 }
 
-// Every beer with its newest recipe.
+// Every beer with its newest recipe. Null: it is made from another beer (aged
+// in a barrel, blended), or it was there when the brewery began.
 export async function readRecipes(c: Context): Promise<Response> {
   const [beers, versions, lines] = await c.db.batch([
     c.db.prepare('SELECT id, name, archived_at IS NOT NULL AS archived FROM beers WHERE org_id = ? ORDER BY name COLLATE NOCASE').bind(c.org),
@@ -34,7 +35,9 @@ export async function readRecipes(c: Context): Promise<Response> {
   const linesOf = (recipeId: string) => (lines.results as { recipeId: string; materialId: string; gPerHl: number }[]).filter((l) => l.recipeId === recipeId).map(({ materialId, gPerHl }) => ({ materialId, gPerHl }));
   return json(
     (beers.results as { id: string; name: string; archived: number }[]).map((b) => {
-      const { beerId: _, ...recipe } = byBeer.get(b.id)!;
+      const version = byBeer.get(b.id);
+      if (!version) return { id: b.id, name: b.name, archived: b.archived === 1, recipe: null };
+      const { beerId: _, ...recipe } = version;
       return { id: b.id, name: b.name, archived: b.archived === 1, recipe: { ...recipe, lines: linesOf(recipe.id) } };
     })
   );
@@ -67,9 +70,9 @@ async function versionStatements(c: Context, beerId: string, recipe: ReturnType<
 
 export async function addBeer(c: Context, body: Record<string, unknown>): Promise<Response> {
   const beerName = name(body.name);
-  const recipe = readRecipe(body);
   const beerId = crypto.randomUUID();
-  const version = await versionStatements(c, beerId, recipe);
+  // Only a name: no recipe (yet).
+  const version = body.lines === undefined ? [] : await versionStatements(c, beerId, readRecipe(body));
   try {
     await c.db.batch([c.db.prepare('INSERT INTO beers (id, org_id, name) VALUES (?, ?, ?)').bind(beerId, c.org, beerName), ...version]);
   } catch (err) {

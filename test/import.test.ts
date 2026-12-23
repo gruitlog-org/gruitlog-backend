@@ -25,7 +25,7 @@ const FILE = {
 describe('import', () => {
   it('puts it all in, and the same file again adds nothing', async () => {
     const b = await fresh();
-    expect(await b.call('POST', 'import', FILE)).toEqual({ status: 201, body: { added: { partners: 2, materials: 2, formats: 1, vessels: 1, recipes: 1, stock: 2 }, skipped: 0 } });
+    expect(await b.call('POST', 'import', FILE)).toEqual({ status: 201, body: { added: { partners: 2, materials: 2, formats: 1, vessels: 1, recipes: 1, stock: 2, beerStock: 0 }, skipped: 0 } });
     expect((await b.call('GET', 'vessels')).body).toMatchObject([{ number: 'G1', capacityMl: 1_000_000, room: 'Kelder' }]);
     expect((await b.call('GET', 'partners')).body.find((p: { name: string }) => p.name === 'Mouterij').isSupplier).toBe(true);
     const lots = (await b.call('GET', 'material-lots')).body;
@@ -34,7 +34,7 @@ describe('import', () => {
     const beer = (await b.call('GET', 'recipes')).body[0];
     expect(beer).toMatchObject({ name: 'Blond', recipe: { version: 1, targetPlatoC: 1450, lines: [{ gPerHl: 24000 }] } });
     expect((await b.call('POST', 'brews', { recipeId: beer.recipe.id, mashAt: `${TODAY}T07:00:00Z` })).status).toBe(201);
-    expect((await b.call('POST', 'import', FILE)).body).toEqual({ added: { partners: 0, materials: 0, formats: 0, vessels: 0, recipes: 0, stock: 0 }, skipped: 9 });
+    expect((await b.call('POST', 'import', FILE)).body).toEqual({ added: { partners: 0, materials: 0, formats: 0, vessels: 0, recipes: 0, stock: 0, beerStock: 0 }, skipped: 9 });
   });
 
   it('added to what is there, never over it', async () => {
@@ -61,8 +61,29 @@ describe('import', () => {
   it('a real register takes no stock this way, lists it does; a reader nothing', async () => {
     const b = await seedBrewery();
     expect(await b.call('POST', 'import', { stock: [{ material: 'Pilsmout', supplier: 'Mouterij Dingemans', supplierLot: 'X', quantity: 1 }] })).toMatchObject({ status: 409, body: { code: 'stock_only_practising' } });
+    expect((await b.call('POST', 'import', { beerStock: [{ beer: 'Blond', format: 'Fles 33 cl', lotNo: 'X', suspended: 1, platoC: 1200, abvC: 500, packagedOn: TODAY }] })).body.code).toBe('stock_only_practising');
     expect((await b.call('POST', 'import', { materials: [{ name: 'Saaz', kind: 'hop', unit: 'g' }] })).body.added.materials).toBe(1);
     expect((await b.call('POST', 'import', FILE, b.viewer)).status).toBe(403);
+  });
+
+  it('beer that was there: sold, traced and declared like any other, but not produced here', async () => {
+    const b = await fresh();
+    const beerStock = [{ beer: 'Oud Bruin', format: 'fles 33 cl', lotNo: 'OB1', suspended: 480, paid: 24, platoC: 1300, abvC: 600, packagedOn: '2026-01-05', bestBefore: null }];
+    const file = { ...FILE, recipes: [...FILE.recipes, { name: 'Oud Bruin' }], beerStock };
+    expect((await b.call('POST', 'import', file)).body.added).toMatchObject({ recipes: 2, beerStock: 1 });
+    expect((await b.call('POST', 'import', file)).body.added).toMatchObject({ recipes: 0, beerStock: 0 });
+    expect((await b.call('GET', 'recipes')).body.find((r: { name: string }) => r.name === 'Oud Bruin').recipe).toBeNull();
+    const [lot] = (await b.call('GET', 'lots')).body;
+    expect(lot).toMatchObject({ beer: 'Oud Bruin', lotNo: 'OB1', suspended: 480, paid: 24, packagedOn: '2026-01-05', unitMl: 330 });
+    const cafe = (await b.call('GET', 'partners')).body.find((p: { name: string }) => p.name === 'Café').id;
+    expect((await b.call('POST', `lots/${lot.id}/outgoing`, { requestId: crypto.randomUUID(), on: TODAY, way: 'customer', units: 80, partnerId: cafe })).status).toBe(201);
+    expect((await b.call('GET', 'trace?q=OB1')).body.finishedLots).toHaveLength(1);
+    expect((await b.call('GET', `trace/finished/${lot.id}`)).body).toMatchObject({ lot: { packaged: 504, here: 424, customers: [{ partner: 'Café', units: 80 }] }, brews: [], materials: [] });
+    expect((await b.call('GET', 'excise/returns')).body.open[0].lines).toMatchObject([{ product: 'Oud Bruin, Fles 33 cl', units: 80 }]);
+    expect((await b.call('GET', `registers/finished?from=${TODAY}&to=${TODAY}`)).body.cards[0].rows[0]).toMatchObject({ kind: 'count', quantity: 480, reason: 'Beginvoorraad' });
+    // Its number is taken.
+    expect((await b.call('POST', 'import', { beerStock: [{ ...beerStock[0], suspended: 0, paid: 0, lotNo: 'X' }] })).status).toBe(400);
+    expect((await b.call('POST', 'import', { beerStock: [{ ...beerStock[0], beer: 'Niets', lotNo: 'X' }] })).status).toBe(400);
   });
 
   it('a full template fits', async () => {

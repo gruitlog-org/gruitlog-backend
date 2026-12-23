@@ -36,7 +36,7 @@ export const ERROR_TEXTS = {
   reversal_is_final: 'Een teruggedraaide boeking kan je niet nog eens terugdraaien. Boek ze opnieuw.',
   brew_in_use: 'Dit brouwsel kan niet geannuleerd worden: er zijn grondstoffen op geboekt',
   brew_cancelled: 'Dit brouwsel is geannuleerd',
-  different_beers: 'Deze brouwsels zijn niet van hetzelfde bier',
+  different_beers: 'Deze brouwsels zijn van verschillende bieren. Kies welk bier het nu is.',
   week_not_over: 'Deze week is nog niet voorbij',
   return_changed: 'De cijfers zijn intussen veranderd. Kijk ze opnieuw na.',
   needs_a_person: 'Deze week bevat een product dat gruitlog niet kan berekenen. Vraag het na bij de douane.',

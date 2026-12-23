@@ -2,7 +2,7 @@
 import type { Context } from './context';
 import { ownRows } from './context';
 import { json } from '../http';
-import { documentFor, insertMovements, movementsOf, record, type DocumentInput, type Movement } from './ledger';
+import { ORIGIN, documentFor, insertMovements, movementsOf, record, type DocumentInput, type Movement } from './ledger';
 import { id, list, malformed, notFound, oneOf, optionalDay, optionalId, pastDay, quantity, refuse, text, whole } from './validate';
 
 export async function recordPackaging(c: Context, body: Record<string, unknown>): Promise<Response> {
@@ -19,6 +19,8 @@ export async function recordPackaging(c: Context, body: Record<string, unknown>)
   // One brew: all of it is that brew's. Several (a blend): how much of each.
   const from = list(body.brews, 'brews', (b) => ({ brewId: id(b.brewId, 'brewId'), volumeMl: b.volumeMl === undefined ? null : quantity(b.volumeMl) }), { max: 10 });
   if (from.length > 1 && from.some((b) => b.volumeMl === null)) throw malformed('a blend needs the volume of each brew');
+  // What is on the label. Left out: the beer that was brewed.
+  const labelled = optionalId(body.beerId, 'beerId');
   const used = list(body.lines ?? [], 'lines', (l) => ({ lotId: id(l.lotId, 'lotId'), quantity: quantity(l.quantity) }), { min: 0 });
 
   return record(c, requestId, async () => {
@@ -30,12 +32,13 @@ export async function recordPackaging(c: Context, body: Record<string, unknown>)
       .all<{ id: string; status: string; beerId: string }>();
     if (brews.length !== from.length) throw notFound();
     if (brews.some((b) => b.status === 'cancelled')) throw refuse('brew_cancelled', 409);
-    if (new Set(brews.map((b) => b.beerId)).size > 1) throw refuse('different_beers', 409);
+    await ownRows(c, 'beers', [labelled]);
+    if (!labelled && new Set(brews.map((b) => b.beerId)).size > 1) throw refuse('different_beers', 409);
 
     // The number of a packaging that was taken back is free again.
     const taken = await c.db
       .prepare(
-        `SELECT f.id, EXISTS (SELECT 1 FROM stock_movements m WHERE m.finished_lot_id = f.id AND m.kind = 'packaging' AND NOT EXISTS (SELECT 1 FROM stock_movements r WHERE r.reverses_id = m.id)) AS live
+        `SELECT f.id, EXISTS (SELECT 1 FROM stock_movements m WHERE m.finished_lot_id = f.id AND ${ORIGIN}) AS live
          FROM finished_lots f WHERE f.org_id = ? AND f.lot_no = ? AND f.format_id = ?`
       )
       .bind(c.org, lotNo, formatId)
@@ -47,7 +50,7 @@ export async function recordPackaging(c: Context, body: Record<string, unknown>)
       ...(taken ? [c.db.prepare('UPDATE finished_lots SET lot_no = lot_no || ? WHERE id = ?').bind(` (x${taken.id.slice(0, 6)})`, taken.id)] : []),
       c.db
         .prepare('INSERT INTO finished_lots (id, org_id, lot_no, beer_id, format_id, unit_ml, levy, plato_c, abv_c, packaged_on, best_before, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(lotId, c.org, lotNo, brews[0].beerId, formatId, format.unit_ml, format.levy, platoC, abvC, on, bestBefore, c.now),
+        .bind(lotId, c.org, lotNo, labelled ?? brews[0].beerId, formatId, format.unit_ml, format.levy, platoC, abvC, on, bestBefore, c.now),
       c.db
         .prepare("INSERT INTO lot_brews (lot_id, brew_id, org_id, volume_ml) SELECT ?1, value->>'brewId', ?2, value->>'volumeMl' FROM json_each(?3)")
         .bind(lotId, c.org, JSON.stringify(from.map((b) => ({ ...b, volumeMl: b.volumeMl ?? units * format.unit_ml })))),
