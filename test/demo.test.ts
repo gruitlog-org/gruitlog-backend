@@ -9,7 +9,7 @@ import worker from '../src/index';
 import { api, makeUser, type TestUser } from './helpers';
 import { deliver, seedBrewery } from './register-helpers';
 
-const DEMO: Partial<Env> = { ORG_CREATION: 'internal', BOOTSTRAP_API_KEY: 'boot-key', DEMO_INSTALL_URL: 'https://radjow.kaboutersoft.be' };
+const DEMO: Partial<Env> = { ORG_CREATION: 'internal', BOOTSTRAP_API_KEY: 'boot-key', DEMO_INSTALL_URL: 'https://gruitlog.kaboutersoft.be' };
 const post = async (path: string, body: unknown = {}, headers: Record<string, string> = { Authorization: 'Bearer boot-key' }, over: Partial<Env> = DEMO) => {
   const res = await worker.fetch(new Request(`https://backend/internal/demo-orgs${path}`, { method: 'POST', headers, body: JSON.stringify(body) }), { ...env, ...over });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -61,7 +61,7 @@ describe('making a demo', () => {
     expect(returns.open.length).toBeGreaterThan(0);
     expect(tasks.some((t) => t.kind === 'details')).toBe(false);
     const memberships = await api('GET', '/organizations/memberships', user, undefined, DEMO);
-    expect(memberships.body).toMatchObject({ canCreateOrganization: false, installUrl: 'https://radjow.kaboutersoft.be', memberships: [{ id: demo.id, demoExpiresAt: demo.expiresAt }] });
+    expect(memberships.body).toMatchObject({ canCreateOrganization: false, installUrl: 'https://gruitlog.kaboutersoft.be', memberships: [{ id: demo.id, demoExpiresAt: demo.expiresAt }] });
   });
 
   it('one per person at a time; two people have nothing in common', async () => {
