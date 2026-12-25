@@ -1,9 +1,9 @@
 # radjow-backend
 
 gruitlog's API and database (Cloudflare D1). No address of its own: only
-[radjow-bff](https://github.com/radjow-org/radjow-bff) reaches it, with a
+[radjow-bff](https://github.com/gruitlog-org/radjow-bff) reaches it, with a
 shared key, and tells it who is asking. What gruitlog is:
-[radjow](https://github.com/radjow-org/radjow).
+[radjow](https://github.com/gruitlog-org/radjow).
 
 - `src/organizations/`: the brewery, its details, and who may do what.
 - `src/register/`: lists, recipes, deliveries, brews, finished lots, tracing
