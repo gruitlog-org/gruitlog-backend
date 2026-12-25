@@ -1,4 +1,4 @@
--- radjow-backend's database (D1), as a fresh installation gets it. An
+-- gruitlog-backend's database (D1), as a fresh installation gets it. An
 -- existing one gets migrations/ instead: a change is always both, plus its
 -- line at the end of this file (test/installation.test.ts checks that).
 -- What later phases add is drafted in the docs repo: design/schema.sql.

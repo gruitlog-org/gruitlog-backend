@@ -20,7 +20,7 @@ export function makeUser(label: string, over: Partial<TestUser> = {}): TestUser 
   return { sub, issuer: ISSUER, name: label, email: `${sub}@mail.test`, ...over };
 }
 
-// The headers radjow-bff sets after checking the session.
+// The headers gruitlog-bff sets after checking the session.
 export const identity = (user: TestUser): Record<string, string> => ({
   'X-User-Sub': user.sub,
   'X-User-Issuer': user.issuer,

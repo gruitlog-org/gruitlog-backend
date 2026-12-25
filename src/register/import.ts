@@ -1,4 +1,4 @@
-// A filled-in Excel template, all at once (radjow-frontends reads the file):
+// A filled-in Excel template, all at once (gruitlog-frontends reads the file):
 //
 //   POST import { partners, materials, formats, vessels, recipes, stock, beerStock, note }
 //     → { added: { partners: 3, … }, skipped: 2 }

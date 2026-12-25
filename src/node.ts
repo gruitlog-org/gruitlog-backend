@@ -1,4 +1,4 @@
-// radjow-backend outside Cloudflare: the same Worker code on Node, its
+// gruitlog-backend outside Cloudflare: the same Worker code on Node, its
 // database as D1 on SQLite (node/d1.ts). From the environment:
 //   BACKEND_DB   its SQLite file (default /data/backend.db)
 //   PORT         to listen on (default 8080)
@@ -24,5 +24,5 @@ export function start(environment: NodeJS.ProcessEnv = process.env) {
   const strings = Object.fromEntries(Object.entries(environment).filter(([, v]) => typeof v === 'string')) as Record<string, string>;
   const env = { ...strings, DB: openDatabase(environment) as unknown as D1Database } as unknown as Env;
   const port = Number(environment.PORT || 8080);
-  return serve({ fetch: (request) => worker.fetch(request, env), port }, () => console.log(`radjow-backend listening on :${port}`));
+  return serve({ fetch: (request) => worker.fetch(request, env), port }, () => console.log(`gruitlog-backend listening on :${port}`));
 }

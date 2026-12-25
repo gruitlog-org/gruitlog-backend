@@ -1,4 +1,4 @@
-// radjow-backend: the API behind radjow-bff. A thin router; each subject has
+// gruitlog-backend: the API behind gruitlog-bff. A thin router; each subject has
 // its own module: organisations and their people (organizations/), and the
 // register: stock, brews, beer, tracing (register/).
 import type { Env } from './env';

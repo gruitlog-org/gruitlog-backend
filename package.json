@@ -1,11 +1,11 @@
 {
-  "name": "radjow-backend",
+  "name": "gruitlog-backend",
   "version": "0.1.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "scripts": {
     "dev": "wrangler dev",
-    "db:local": "wrangler d1 migrations apply radjow-backend --local",
+    "db:local": "wrangler d1 migrations apply gruitlog-backend --local",
     "typecheck": "tsc && tsc -p tsconfig.node.json && tsc -p test && tsc -p test/node",
     "test": "vitest run",
     "test:watch": "vitest",

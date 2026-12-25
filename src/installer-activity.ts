@@ -8,7 +8,7 @@
 // A brew that is under way doesn't count: it can stay so for a day, and an
 // update loses nothing (a phone sends again what got no answer, with the
 // same requestId). Without INSTALLER_INTERNAL_KEY the route doesn't exist.
-// radjow-bff never forwards here; what it forwards carries X-Forwarded-By.
+// gruitlog-bff never forwards here; what it forwards carries X-Forwarded-By.
 import type { Env } from './env';
 import { json } from './http';
 import { sameKey } from './keys';

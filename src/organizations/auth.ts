@@ -1,4 +1,4 @@
-// Who is asking, from the headers radjow-bff sets after checking the session
+// Who is asking, from the headers gruitlog-bff sets after checking the session
 // (it always clears a client's own first). This Worker has no public address
 // (workers_dev: false, no routes): only the bff reaches it.
 //

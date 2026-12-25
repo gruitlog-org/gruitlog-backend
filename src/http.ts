@@ -1,5 +1,5 @@
 // Always no-store: these are a brewery's records. No CORS headers: the only
-// caller is radjow-bff, on the screens' own origin.
+// caller is gruitlog-bff, on the screens' own origin.
 export function json(body: unknown, status = 200): Response {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 }

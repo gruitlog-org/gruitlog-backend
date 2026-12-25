@@ -1,5 +1,5 @@
 // The public demo (ORG_CREATION=internal), one installation among all the
-// others: radjow-bootstrapper asks for a demo brewery for a visitor. It comes
+// others: gruitlog-bootstrapper asks for a demo brewery for a visitor. It comes
 // filled with an example and is deleted some hours later.
 //
 //   POST /internal/demo-orgs          { sub, email, name?, locale? }
@@ -9,7 +9,7 @@
 //     → 200 { deleted, left }: again while something is left
 //
 // Bearer BOOTSTRAP_API_KEY. On any other installation the routes don't exist.
-// radjow-bff never forwards here; what it forwards carries X-Forwarded-By.
+// gruitlog-bff never forwards here; what it forwards carries X-Forwarded-By.
 import type { Env } from '../env';
 import { json, readBody } from '../http';
 import { sameKey } from '../keys';

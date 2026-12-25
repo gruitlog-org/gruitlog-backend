@@ -1,10 +1,10 @@
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
-	"name": "radjow-backend",
+	"name": "gruitlog-backend",
 	"main": "src/index.ts",
 	// Not newer than the test pool's runtime knows (@cloudflare/vitest-pool-workers).
 	"compatibility_date": "2026-08-20",
-	// Only radjow-bff reaches this Worker (service binding). It trusts the
+	// Only gruitlog-bff reaches this Worker (service binding). It trusts the
 	// identity headers the bff sets, so it must never get an address of its
 	// own: workers_dev is true when unset, preview_urls follows it.
 	"workers_dev": false,
@@ -18,8 +18,8 @@
 	"d1_databases": [
 		{
 			"binding": "DB",
-			"database_name": "radjow-backend",
-			// Not created yet: `npx wrangler d1 create radjow-backend` before the
+			"database_name": "gruitlog-backend",
+			// Not created yet: `npx wrangler d1 create gruitlog-backend` before the
 			// first deploy, and its id here. Local development needs none.
 			"database_id": "00000000-0000-0000-0000-000000000000",
 			"migrations_dir": "migrations"
