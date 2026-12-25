@@ -10,11 +10,11 @@ import { migrateDatabase, openDatabase, start } from '../../src/node';
 describe('the backend on Node', () => {
   it('makes its database, creates the brewery, and remembers it after a restart', async () => {
     const environment = {
-      BACKEND_DB: path.join(mkdtempSync(path.join(tmpdir(), 'radjow-')), 'backend.db'),
+      BACKEND_DB: path.join(mkdtempSync(path.join(tmpdir(), 'gruitlog-')), 'backend.db'),
       DB_SCHEMA: 'schema.sql',
       DB_MIGRATIONS: 'migrations',
       PORT: '0',
-      PUBLIC_BASE_URL: 'https://radjow.test',
+      PUBLIC_BASE_URL: 'https://gruitlog.test',
       INSTANCE_ADMIN_EMAILS: 'an@brouwerij.test',
       DEFAULT_IDP_ISSUER_URL: 'https://issuer.test',
     };

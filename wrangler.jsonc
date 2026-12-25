@@ -12,7 +12,7 @@
 	"dev": { "port": 8889, "inspector_port": 9989 },
 	"vars": {
 		// The installation's own address. Set before the first deploy.
-		"PUBLIC_BASE_URL": "https://radjow.invalid",
+		"PUBLIC_BASE_URL": "https://gruitlog.invalid",
 		"ORG_CREATION": "single"
 	},
 	"d1_databases": [

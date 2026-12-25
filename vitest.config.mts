@@ -47,7 +47,7 @@ export default defineConfig({
                 DEFAULT_IDP_CLIENT_SECRET: '',
                 // Every test makes its own organisation; those about 'single' pass that.
                 ORG_CREATION: 'admins',
-                PUBLIC_BASE_URL: 'https://radjow.test',
+                PUBLIC_BASE_URL: 'https://gruitlog.test',
               },
               // An empty database: the migrations' (test/installation.test.ts).
               d1Databases: { MIGRATED_DB: 'migrated-test-db' },
